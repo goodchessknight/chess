@@ -1,786 +1,3741 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>체스</title>
-<style>
-:root{--bg:#eef1ee;--fg:#1f2a28;--mut:#5d6b68;--lt:#dfe6e0;--dk:#6f8f86;--sel:#e8c547;--hint:rgba(31,42,40,.28);--last:rgba(232,197,71,.45);--chk:#d9534f;--btn:#1f2a28;--btnfg:#eef1ee;
-color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a19;--fg:#e6ece9;--mut:#93a39f;--lt:#b9c7bf;--dk:#4d6a62;--hint:rgba(0,0,0,.35);--btn:#e6ece9;--btnfg:#141a19;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#141a19;--fg:#e6ece9;--mut:#93a39f;--lt:#b9c7bf;--dk:#4d6a62;--hint:rgba(0,0,0,.35);--btn:#e6ece9;--btnfg:#141a19;color-scheme:dark}
-*{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--bg);color:var(--fg);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:16px 0 24px;min-height:100%}
-h1{font-size:22px;margin:4px 0 2px;font-weight:700}
-#status{font-size:16px;min-height:24px;text-align:center;margin:6px 0 12px;color:var(--mut)}
-#status.alert{color:var(--chk);font-weight:600}
-#wrap{--bs:min(94vw,520px);width:var(--bs);position:relative}
-#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:var(--bs);height:var(--bs);border-radius:4px;overflow:hidden;box-shadow:0 0 0 2px var(--fg)}
-.sq{position:relative;border:0;padding:0;margin:0;min-width:0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:calc(var(--bs)/8*.8);line-height:1;cursor:pointer;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols",serif}
-.sq.l{background:var(--lt)}.sq.d{background:var(--dk)}
-.sq.last::before{content:"";position:absolute;inset:0;background:var(--last)}
-.sq.sel{box-shadow:inset 0 0 0 3px var(--sel)}
-.sq.chk{background:radial-gradient(circle,var(--chk) 0,var(--chk) 35%,transparent 75%),var(--lt)}
-.sq.d.chk{background:radial-gradient(circle,var(--chk) 0,var(--chk) 35%,transparent 75%),var(--dk)}
-.sq.hint::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:var(--hint)}
-.sq.hint.cap::after{width:92%;height:92%;background:none;border:5px solid var(--hint)}
-.pc{position:relative;z-index:1;pointer-events:none}
-.pc.w{color:#fff;text-shadow:0 0 1px #000,0 0 1px #000,0 0 2px #000,0 1px 1px #000}
-.pc.b{color:#161c1b;text-shadow:0 0 1px rgba(255,255,255,.5)}
-.co{position:absolute;font-size:calc(var(--bs)/8*.17);font-family:system-ui,sans-serif;z-index:2;pointer-events:none;color:var(--fg);opacity:.7;font-weight:600;font-variant-numeric:tabular-nums}
-.co.r{top:2px;left:3px}.co.f{bottom:1px;right:3px}
-#bar{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;justify-content:center}
-button.act{background:var(--btn);color:var(--btnfg);border:0;border-radius:6px;padding:10px 16px;font:inherit;font-size:15px;cursor:pointer}
-button.act:disabled{opacity:.4;cursor:default}
-button:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
-#promo{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;gap:8px;z-index:5;border-radius:4px}
-#promo.on{display:flex}
-#promo button{width:calc(var(--bs)/5);height:calc(var(--bs)/5);font-size:calc(var(--bs)/8*.9);border:0;border-radius:6px;background:var(--lt);color:#161c1b;cursor:pointer}
-#game{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:20px;width:100%;padding:0 8px}#main{display:flex;flex-direction:column;align-items:center}#game[hidden],#menu[hidden]{display:none}
-#menu{display:flex;flex-direction:column;align-items:center;width:min(94vw,440px);margin-top:6vh}
-#menu h1{font-size:34px;margin:0 0 6px}#menu p{margin:0 0 24px;color:var(--mut)}
-.mode{width:100%;margin-bottom:12px;padding:22px 20px;text-align:left;border:2px solid var(--fg);border-radius:8px;background:transparent;color:var(--fg);font:inherit;cursor:pointer;display:block}
-.mode b{display:block;font-size:20px;margin-bottom:4px}.mode span{font-size:14px;color:var(--mut)}
-.mode:hover:not(:disabled){background:var(--btn);color:var(--btnfg)}.mode:hover:not(:disabled) span{color:inherit;opacity:.8}
-.mode:disabled{opacity:.45;border-style:dashed;cursor:not-allowed}
-#phase{position:fixed;inset:0;z-index:20;background:#c6c6c6;color:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px));overflow-y:auto}
-#phase.on{display:flex}
-#phTitle{text-shadow:0 0 10px #fff,0 0 4px #fff;margin:0;font-size:clamp(40px,12vw,72px);font-weight:800;letter-spacing:-.02em;color:#000}
-#phSub{margin:-16px 0 0;color:#222;font-weight:600;text-shadow:0 0 8px #fff,0 0 3px #fff;font-size:15px}
-#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(94vw,600px)}
-.card{min-height:150px;border:2px solid #000;border-radius:12px;background:#fff;color:#000;font:inherit;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;text-align:center}
-.card:hover,.card:focus-visible{background:#000;color:#fff}
-.card i{font-style:normal;font-size:clamp(34px,10vw,56px);line-height:1}
-.card b{font-size:clamp(14px,3.6vw,18px)}.card span{font-size:clamp(11px,3vw,13px);opacity:.6;line-height:1.3;word-break:keep-all}
-
-
-.sq.swp::after{content:"";position:absolute;width:76%;height:76%;border-radius:50%;border:4px dashed var(--sel)}
-#panel{width:min(94vw,300px);height:min(94vw,520px);margin-top:78px;display:flex;flex-direction:column;gap:10px}
-#panel #hist{width:100%;margin:0;max-height:none;flex:1;min-height:100px;border:1px solid var(--mut);border-radius:6px;padding:8px}
-.clk{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;padding:6px 12px;border-radius:6px;border:2px solid var(--fg);text-align:center}.clk.on{background:var(--btn);color:var(--btnfg)}
-.cs{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;align-content:flex-start}
-.chip{font:inherit;font-size:13px;padding:5px 9px;border:1.5px solid var(--fg);border-radius:14px;background:transparent;color:var(--fg)}.chip.used{opacity:.4;text-decoration:line-through}button.chip{cursor:pointer}button.chip:hover{background:var(--btn);color:var(--btnfg)}
-.pc.tC{filter:drop-shadow(0 0 .03em #8fa3b5) drop-shadow(0 0 .03em #8fa3b5)}.pc.tC::after{content:"\1F6E1";position:absolute;right:-.02em;bottom:.02em;font-size:.34em;line-height:1;text-shadow:none}
-.pc.tY::before{content:"";position:absolute;left:calc(50% - .21em);top:calc(50% - .44em);border-left:.06em solid transparent;border-right:.06em solid transparent;border-bottom:.26em solid #f2c200;transform-origin:50% 100%;transform:rotate(-32deg)}
-.card i .pc{display:inline-block}
-.card i .pc{font-size:1em;line-height:1;opacity:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols",serif}
-.pc.tM svg{display:block;width:1em;height:1em;overflow:visible;fill:currentColor;stroke-width:24;paint-order:stroke}.pc.w.tM svg{stroke:#000}.pc.b.tM svg{stroke:rgba(255,255,255,.5)}
-.pc.tG{opacity:.5}.pc.tF::after{content:"\2691";position:absolute;right:-.06em;top:-.02em;font-size:.5em;color:#d62828;text-shadow:none}
-.pc.tU svg{display:block;width:1.05em;height:1.05em;overflow:visible;fill:currentColor;stroke-width:26;stroke-linejoin:round;stroke-linecap:round;paint-order:stroke}.pc.w.tU svg{stroke:#000}.pc.b.tU svg{stroke:#dfe6e0}.pc.tU svg .hn{fill:#f2c200;stroke:#7a5b00}.pc.tU svg .wg{paint-order:normal}.pc.tU svg .fl{fill:none}
-.pc.tA svg,.pc.tJ svg,.pc.tI svg,.pc.tL svg{display:block;width:1em;height:1em;stroke-width:6;stroke-linejoin:round;stroke-linecap:round;paint-order:stroke}.pc.w.tA svg,.pc.w.tJ svg,.pc.w.tI svg,.pc.w.tL svg{fill:#fff;stroke:#000}.pc.b.tA svg,.pc.b.tJ svg,.pc.b.tI svg,.pc.b.tL svg{fill:#161c1b;stroke:rgba(255,255,255,.7)}
-.pc.w.tJ .ln{fill:#000;stroke:none}.pc.b.tJ .ln{fill:#fff;stroke:none}
-#aiOptions[hidden]{display:none}#aiOptions{display:flex;flex-direction:column;width:100%}
-.bd.ry{left:50%;transform:translateX(-50%);top:0}.bd.dg{top:auto;bottom:2px}.bd.wt{right:28%}
-#chains{position:absolute;left:0;top:0;width:var(--bs);height:var(--bs);z-index:4;pointer-events:none;overflow:hidden}
-.bd.nc{left:2px;top:38%;color:#c0262c}
-@media(max-width:760px){#main{order:-1}#panel{height:auto;margin-top:0}#panel #hist{min-height:90px;max-height:9em}}
-.sq.rc{background-image:linear-gradient(rgba(110,170,255,.42),rgba(110,170,255,.42))}
-.sq.ri{background-image:linear-gradient(rgba(255,140,190,.45),rgba(255,140,190,.45))}
-.sq.rc.ri{background-image:linear-gradient(rgba(110,170,255,.42),rgba(110,170,255,.42)),linear-gradient(rgba(255,140,190,.45),rgba(255,140,190,.45))}
-.bd{position:absolute;z-index:3;pointer-events:none;line-height:1;font-weight:700;font-size:calc(var(--bs)/8*.24)}
-.bd.wt{right:3px;bottom:3px;background:#c0262c;color:#fff;border-radius:50%;width:1.3em;height:1.3em;display:flex;align-items:center;justify-content:center;font-size:calc(var(--bs)/8*.2)}
-.bd.pr{right:3px;top:2px;color:#e0a800}.bd.dg{left:3px;top:2px}
-#left{width:min(94vw,220px);height:min(94vw,520px);margin-top:78px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
-#nextAug{font-size:15px;font-weight:600;border:2px solid var(--fg);border-radius:8px;padding:10px 12px;line-height:1.4}
-.lb{font-size:13px;color:var(--mut);margin-bottom:8px}
-.mode.sm{padding:10px 12px;margin-bottom:8px;border-width:2px}.mode.sm b{font-size:15px;margin:0}
-.mode.cur{background:var(--btn);color:var(--btnfg)}
-#wbar{height:14px;border-radius:7px;background:#161c1b;overflow:hidden;border:1px solid var(--fg)}
-#wfill{display:block;height:100%;background:#fff;width:50%;transition:width .3s}
-#wtxt{display:flex;justify-content:space-between;font-size:14px;margin-top:6px;font-variant-numeric:tabular-nums}
-@media(max-width:760px){#left{height:auto;margin-top:0;width:min(94vw,520px)}}
-#trolley{position:fixed;inset:0;z-index:25;background:#c6c6c6;color:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:20px;overflow-y:auto}
-#trolley.on{display:flex}
-#trTitle{margin:0;font-size:clamp(28px,8vw,48px);font-weight:800;text-align:center}
-#trSub{margin:-8px 0 0;font-weight:600}
-#trBtns{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:min(94vw,560px)}
-.tr{border:2px solid #000;border-radius:12px;background:#fff;color:#000;font:inherit;padding:16px 8px;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer}
-.tr:hover,.tr:focus-visible{outline:4px solid #000}
-.trp{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;font-size:48px;line-height:1}
-.trl{font-size:15px;font-weight:600}
-#hist{width:var(--bs);margin-top:14px;font-size:14px;color:var(--mut);line-height:1.6;max-height:5.2em;overflow-y:auto;font-variant-numeric:tabular-nums}
-#onlineBox[hidden]{display:none}#onlineBox{display:flex;flex-direction:column;gap:10px;width:100%;margin-bottom:12px}.onRow{display:flex;gap:8px}.onRow input{flex:1;min-width:0;padding:10px;font:inherit;border:1.5px solid var(--fg);border-radius:6px;background:var(--bg);color:var(--fg)}#onMsg{font-size:13px;color:var(--mut)}
-</style>
-</head>
-<body>
-<div id="menu"><h1>체스</h1><p>대전 방식을 고르세요</p>
-<button class="mode" id="mOnline"><b>다른 유저와</b><span>대기 중인 상대와 바로 대국</span></button>
-<div id="onlineBox" hidden><div id="onMsg"></div><button class="act" id="btnCancel">취소</button></div>
-<button class="mode" id="mLocal"><b>한 기기로</b><span>한 기기에서 백과 흑을 번갈아 둡니다</span></button>
-<button class="mode" id="mAI"><b>AI와</b><span>내가 백, AI가 흑</span></button><div id="aiOptions" hidden><button class="mode sm" onclick="start('ai',1)"><b>쉬움 (입문자)</b></button><button class="mode sm" onclick="start('ai',2)"><b>중간 (일반)</b></button><button class="mode sm" onclick="start('ai',3)"><b>어려움 (숙련자)</b></button><button class="mode sm" onclick="start('ai',4)"><b>불가능 (마스터)</b></button></div></div>
-<div id="game" hidden><div id="left"><div id="nextAug"></div>
-<div id="modes"><div class="lb">대전 방식을 고르세요</div>
-<button class="mode sm" id="gOnline"><b>다른 유저와</b></button>
-<button class="mode sm" id="gLocal"><b>한 기기로</b></button>
-<button class="mode sm" id="gAI"><b>AI와</b></button></div>
-<div id="winbox"><div class="lb">승률 (기물 가치 기준 추정)</div><div id="wbar"><i id="wfill"></i></div><div id="wtxt"><span id="wW"></span><span id="wB"></span></div></div></div><div id="main"><h1>체스</h1>
-<div id="status"></div>
-<div id="wrap"><div id="board" role="grid" aria-label="체스판"></div><div id="promo"></div></div>
-<div id="bar">
-<button class="act" id="undo">무르기</button>
-<button class="act" id="flip">판 뒤집기</button>
-<button class="act" id="reset">새 게임</button>
-<button class="act" id="menuBtn">메뉴</button>
-</div>
-</div><div id="panel"><div class="clk" id="clkTop"></div><div class="cs" id="cTop"></div><div id="hist"></div><div class="cs" id="cBot"></div><div class="clk" id="clkBot"></div></div></div>
-<div id="trolley"><h2 id="trTitle">둘 중 하나를 살리세요!</h2><p id="trSub"></p><div id="trBtns"></div></div>
-<div id="phase"><h2 id="phTitle"></h2><p id="phSub">카드를 한 장 고르세요</p><div id="cards"></div></div>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script>
-const GL={G:"\u265F",F:"\u265F",Y:"\u265E",K:"\u265A",Q:"\u265B",R:"\u265C",B:"\u265D",N:"\u265E",P:"\u265F",H:"\u265F",C:"\u265F",U:"\u265E",M:"\u265E",A:"🏺",J:"🤡",I:"🎤",L:"🦞"};
-GL.M='<svg viewBox="0 -883.5 1000 1000" aria-hidden="true"><g transform="scale(1,-1)"><path d="M336 0Q336 49 348.0 90.0Q360 131 375 152Q383 163 399.5 181.5Q416 200 443 227Q475 259 488.5 279.5Q502 300 502 321Q502 331 500 339H496Q495 331 481.5 316.0Q468 301 448 295Q438 292 421.5 289.5Q405 287 382 285Q370 277 356.5 263.0Q343 249 328 229Q298 190 274 190Q248 190 231.5 196.0Q215 202 205 218L160 289Q167 302 174.5 322.0Q182 342 191 367Q200 393 209.5 411.5Q219 430 227 440Q244 462 256 505Q264 534 271.5 552.5Q279 571 293.0 585.0Q307 599 335 614Q344 643 344 675Q344 691 342.0 706.5Q340 722 336 738H360Q413 718 424 668H430Q434 677 436.0 698.0Q438 719 438 733Q438 742 437.5 751.0Q437 760 436 767H471Q501 751 519.0 718.0Q537 685 537 647Q599 630 654.5 584.0Q710 538 751.5 467.0Q793 396 812 304Q826 235 833.0 161.5Q840 88 840 9V0ZM706 67H772Q772 145 763.5 219.0Q755 293 737.0 355.0Q719 417 689 459Q667 491 644.0 515.0Q621 539 597 554L588 548Q630 513 657.5 470.5Q685 428 699.0 364.0Q713 300 713 198Q713 161 711.5 128.0Q710 95 706 67ZM358 494Q371 494 383 504Q395 514 408 514L416 513V522L388 530Q382 532 375.5 533.0Q369 534 363 534Q347 534 336.5 528.0Q326 522 326 511V504L327 500Q335 494 358 494ZM258 279Q261 293 272.0 311.5Q283 330 303 344L299 349Q271 348 253.5 334.5Q236 321 231 301Q235 293 243.5 286.5Q252 280 258 279Z"/><ellipse cx="365" cy="515" rx="40" ry="21" style="fill:#e11;stroke:none"/></g></svg>';
-GL.U='<svg viewBox="80 -925 960 960" aria-hidden="true"><g transform="scale(1,-1)"><path d="M336 0Q336 49 348.0 90.0Q360 131 375 152Q383 163 399.5 181.5Q416 200 443 227Q475 259 488.5 279.5Q502 300 502 321Q502 331 500 339H496Q495 331 481.5 316.0Q468 301 448 295Q438 292 421.5 289.5Q405 287 382 285Q370 277 356.5 263.0Q343 249 328 229Q298 190 274 190Q248 190 231.5 196.0Q215 202 205 218L160 289Q167 302 174.5 322.0Q182 342 191 367Q200 393 209.5 411.5Q219 430 227 440Q244 462 256 505Q264 534 271.5 552.5Q279 571 293.0 585.0Q307 599 335 614Q344 643 344 675Q344 691 342.0 706.5Q340 722 336 738H360Q413 718 424 668H430Q434 677 436.0 698.0Q438 719 438 733Q438 742 437.5 751.0Q437 760 436 767H471Q501 751 519.0 718.0Q537 685 537 647Q599 630 654.5 584.0Q710 538 751.5 467.0Q793 396 812 304Q826 235 833.0 161.5Q840 88 840 9V0ZM706 67H772Q772 145 763.5 219.0Q755 293 737.0 355.0Q719 417 689 459Q667 491 644.0 515.0Q621 539 597 554L588 548Q630 513 657.5 470.5Q685 428 699.0 364.0Q713 300 713 198Q713 161 711.5 128.0Q710 95 706 67ZM358 494Q371 494 383 504Q395 514 408 514L416 513V522L388 530Q382 532 375.5 533.0Q369 534 363 534Q347 534 336.5 528.0Q326 522 326 511V504L327 500Q335 494 358 494ZM258 279Q261 293 272.0 311.5Q283 330 303 344L299 349Q271 348 253.5 334.5Q236 321 231 301Q235 293 243.5 286.5Q252 280 258 279Z"/><path class="hn" d="M290 590L375 645L110 880Z"/><path class="wg" d="M450 250C500 540 700 790 1010 860Q1000 735 890 695Q975 650 945 565Q880 535 825 545Q900 485 860 405Q800 385 745 400Q800 320 735 260Q600 170 450 250Z"/><path class="fl" d="M540 320Q690 560 890 695M570 290Q690 440 825 545M590 265Q680 320 745 400"/></g></svg>';
-GL.A='<svg viewBox="0 0 100 100"><path d="M35 25C35 10 65 10 65 25C65 40 85 55 65 85H35C15 55 35 40 35 25Z"/></svg>';
-GL.J='<svg viewBox="0 0 100 100"><path d="M27 52C22 38 6 40 8 22C24 20 36 28 40 40C40 26 43 16 50 9C57 16 60 26 60 40C64 28 76 20 92 22C94 40 78 38 73 52Z"/><path style="fill:#d62f3a" d="M40 46C40 26 43 16 50 9C57 16 60 26 60 46Z"/><g style="fill:#f2c200"><circle cx="9" cy="23" r="7"/><circle cx="50" cy="9" r="7"/><circle cx="91" cy="23" r="7"/></g><circle cx="50" cy="65" r="20"/><path style="fill:#d62f3a" d="M22 80L31 97L41 86L50 98L59 86L69 97L78 80Q50 96 22 80Z"/><g class="ln"><circle cx="42" cy="59" r="3.5"/><circle cx="58" cy="59" r="3.5"/><path d="M38 70Q50 84 62 70Q50 76 38 70Z"/></g><circle cx="50" cy="66" r="4.5" style="fill:#d62f3a;stroke:none"/></svg>';
-GL.I='<svg viewBox="0 0 100 100"><path d="M20 40H31C31 66 69 66 69 40H80C80 62 68 73 55 75V83H73V95H27V83H45V75C32 73 20 62 20 40Z"/><rect x="34" y="5" width="32" height="51" rx="16"/><path style="fill:#e0a800" d="M34 26H66V37H34Z"/></svg>';
-GL.L='<svg viewBox="0 0 100 100"><path d="M30 85C10 35 45 15 50 40C55 15 90 35 70 85C60 95 40 95 30 85Z"/><path d="M50 40V90" stroke-width="6"/></svg>';
-const N_OFF=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
-const K_OFF=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
-const DIAG=[[-1,-1],[-1,1],[1,-1],[1,1]],ORTH=[[-1,0],[1,0],[0,-1],[0,1]];
-const opp=c=>c==="w"?"b":"w";
-const nm=i=>"abcdefgh"[i&7]+(8-(i>>3));
-
-function initState(){
-  const b=Array(64).fill(null),back="RNBQKBNR";
-  for(let f=0;f<8;f++){b[f]="b"+back[f];b[8+f]="bP";b[48+f]="wP";b[56+f]="w"+back[f];}
-  return{b,turn:"w",c:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,hand:{w:[],b:[]},nc:{w:[],b:[]},soc:null,kn:{w:0,b:0},adv:{w:0,b:0},wit:[],prot:[],dodge:[],ply:0,roy:{w:59,b:3},rule:{},fast:{},rel:{},nopro:{}};
-}
-function attacked(b,sq,by){
-  const r=sq>>3,f=sq&7,at=(rr,ff)=>rr>=0&&rr<8&&ff>=0&&ff<8?b[rr*8+ff]:null;
-  const pr=by==="w"?r+1:r-1;
-  for(const df of[-1,1]){const q=at(pr,f+df);if(q===by+"P"||q===by+"H"||q===by+"C"||q===by+"G"||q===by+"F")return true}
-  for(const df of[-1,0,1])if(at(pr,f+df)===by+"L")return true;
-  for(const[dr,df]of N_OFF){const q=at(r+dr,f+df);if(q===by+"N"||q===by+"U"||q===by+"M"||q===by+"Y")return true}
-  for(const[dr,df]of K_OFF){if(at(r+dr*2,f+df*2)===by+"A")return true}
-  for(const[dr,df]of K_OFF){const q=at(r+dr,f+df);if(q===by+"K"||q===by+"I")return true}
-  for(const[dr,df]of ORTH)for(let k=1;;k++){const p=at(r+dr*k,f+df*k);if(p===null&&(r+dr*k<0||r+dr*k>7||f+df*k<0||f+df*k>7))break;if(p){if(p===by+"G")continue;if(p[0]===by&&(p[1]==="R"||p[1]==="Q"||p[1]==="J"))return true;break}}
-  for(const[dr,df]of DIAG)for(let k=1;;k++){const p=at(r+dr*k,f+df*k);if(p===null&&(r+dr*k<0||r+dr*k>7||f+df*k<0||f+df*k>7))break;if(p){if(p===by+"G")continue;if(p[0]===by&&(p[1]==="B"||p[1]==="Q"||p[1]==="J"))return true;break}}
-  return false;
-}
-function inCheck(b,col){const k=b.indexOf(col+"K");return k>=0&&attacked(b,k,opp(col))}
-function london(c){for(const[a,z]of[[51,35],[52,44],[50,42],[58,37],[61,43],[62,45],[57,51]]){const x=c==="w"?a:a^56,y=c==="w"?z:z^56;if(S.b[x]&&!S.b[y]){S.b[y]=S.b[x];S.b[x]=null}}}
-const dist=(a,b)=>Math.max(Math.abs((a>>3)-(b>>3)),Math.abs((a&7)-(b&7)));
-const apTargets=(s,i)=>{const b=s.b,c=b[i][0],d=c==="w"?-8:8,o=[];if(!"PHCGF".includes(b[i][1]))return o;for(const df of[-1,1]){const k=i+df,f=(i&7)+df,to=k+d;if(f>=0&&f<8&&to>=0&&to<64&&b[k]&&b[k][0]!==c&&b[k][1]!=="J"&&!b[to])o.push({from:i,to,fl:"ap",vic:k})}return o};
-function pseudo(s,i){
-  const c=s.b[i][0];let o=pseudoBase(s,i);
-  if(!s.nc[c].includes(i)){
-    if(s.passant===c)o=o.concat(apTargets(s,i));
-    if(s.grief===c)for(let x=0;x<64;x++){const q=s.b[x];if(x===i||!q||q[0]!==c||q[1]==="K"||(s.rule[c]&&s.roy[c]===x))continue;const b2=s.b.slice();b2[x]=opp(c)+q[1];o=o.concat(pseudoBase({...s,b:b2},i).filter(m=>m.to===x&&m.via==null))}
-  }
-  const ties=s.bind||[];
-  return ties.length?o.filter(m=>ties.every(t=>{const at=x=>x===m.from?m.to:x===m.via?m.from:x;return(t.a!==m.from&&t.b!==m.from&&t.a!==m.via&&t.b!==m.via)||m.to===t.a||m.to===t.b||dist(at(t.a),at(t.b))<=3})):o;
-}
-function pseudoBase(s,i){
-  const b=s.b,p=b[i];let out=pseudoRaw(s,i);
-  const red=s.soc===p[0];
-  if((!red&&p[1]!=="K"&&p[1]!=="C"&&inCmd(s,i))||(p[1]==="K"&&s.kn&&s.kn[p[0]]))for(const[dr,df]of N_OFF){const rr=(i>>3)+dr,ff=(i&7)+df;if(rr<0||rr>7||ff<0||ff>7)continue;const y=rr*8+ff,tg=b[y];if(tg&&tg[0]===p[0])continue;if(!out.some(m=>m.to===y&&!m.fl))out.push({from:i,to:y})}
-  if(p[1]==="U"&&!red&&!noSwap)for(let x=0;x<64;x++){const q=b[x];if(!q||x===i||q[0]!==p[0]||q[1]==="K")continue;
-    for(const[dr,df]of N_OFF){const rr=(x>>3)+dr,ff=(x&7)+df;if(rr<0||rr>7||ff<0||ff>7)continue;const y=rr*8+ff,tg=b[y];if(y===i||(tg&&tg[0]===p[0]))continue;out.push({from:i,to:y,fl:"uni",via:x})}}
-  return out.filter(m=>{const tg=b[m.to];
-    if(m.fl==="ep")return !s.nc[p[0]].includes(i);
-    if(!tg)return true;
-    if(s.nc[p[0]].includes(i))return false;
-    if(p[1]==="J"&&tg[1]!=="K"&&!(s.rule[opp(p[0])]&&(tg[1]==="Q"||m.to===s.roy[opp(p[0])])))return false;
-    if(tg[1]==="J"&&p[1]!=="K")return false;
-    
-    return true});
-}
-function pseudoRaw(s,i){
-  const b=s.b,p=b[i],col=p[0],t=(s.soc===col&&p[1]!=="K")?"P":p[1],r=i>>3,f=i&7,out=[];
-  const add=(to,fl)=>out.push({from:i,to,fl});
-  const on=(rr,ff)=>rr>=0&&rr<8&&ff>=0&&ff<8;
-  if("PHCGF".includes(t)){
-    if(!s.soc||s.soc!==col){if(b.some((q,k)=>q===col+"F"&&k>>3===r))for(const df of[-1,1])if(on(r,f+df)&&(!b[i+df]||b[i+df][0]!==col))add(i+df)}
-    const d=col==="w"?-1:1,st=col==="w"?6:1,one=(r+d)*8+f;
-    if(on(r+d,f)&&!b[one])add(one);
-    if(r===st){const two=one+d*8;const adv=s.adv&&s.adv[col],eat=adv&&b[one]&&b[one][0]!==col&&b[one][1]!=="J"&&!(s.nc&&s.nc[col].includes(i));
-      if(b[two]?adv&&b[two][0]!==col:!b[one]||eat)add(two,"dbl")}
-    for(const df of[-1,1]){if(!on(r+d,f+df))continue;const to=(r+d)*8+f+df;
-      if(b[to]&&b[to][0]!==col)add(to);else if(to===s.ep)add(to,"ep")}
-  }else if(t==="L"){
-    const d=col==="w"?-1:1;for(const df of[-1,0,1]){if(!on(r+d,f+df))continue;const to=(r+d)*8+f+df;if(!b[to]||b[to][0]!==col)add(to)}
-  }else if(t==="A"){
-    for(const[dr,df]of K_OFF){if(!on(r+dr*2,f+df*2))continue;const to=(r+dr*2)*8+f+df*2;if(!b[to]||b[to][0]!==col)add(to)}
-  }else if(t==="Y"||t==="N"||t==="K"||t==="U"||t==="M"||t==="I"){
-    for(const[dr,df]of(t==="K"||t==="I"?K_OFF:N_OFF)){if(!on(r+dr,f+df))continue;const to=(r+dr)*8+f+df;
-      if(!b[to]||b[to][0]!==col)add(to)}
-    if(t==="Y")for(let x=0;x<64;x++)if(!b[x]&&!out.some(m=>m.to===x))add(x);
-    if(t==="K"){
-      const row=col==="w"?7:0,e=row*8+4,o=opp(col);
-      if(i===e&&!attacked(b,e,o)){
-        if(s.c[col+"K"]&&!b[e+1]&&!b[e+2]&&b[e+3]===col+"R"&&!attacked(b,e+1,o)&&!attacked(b,e+2,o))add(e+2,"cs");
-        if(s.c[col+"Q"]&&!b[e-1]&&!b[e-2]&&!b[e-3]&&b[e-4]===col+"R"&&!attacked(b,e-1,o)&&!attacked(b,e-2,o))add(e-2,"cl");
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>체스</title>
+    <style>
+      :root {
+        --bg: #eef1ee;
+        --fg: #1f2a28;
+        --mut: #5d6b68;
+        --lt: #dfe6e0;
+        --dk: #6f8f86;
+        --sel: #e8c547;
+        --hint: rgba(31, 42, 40, 0.28);
+        --last: rgba(232, 197, 71, 0.45);
+        --chk: #d9534f;
+        --btn: #1f2a28;
+        --btnfg: #eef1ee;
+        color-scheme: light;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
       }
-    }
-  }else{
-    const dirs=t==="B"?DIAG:t==="R"?ORTH:DIAG.concat(ORTH);
-    for(const[dr,df]of dirs)for(let k=1;on(r+dr*k,f+df*k);k++){
-      const to=(r+dr*k)*8+f+df*k;
-      if(!b[to])add(to);else if(b[to]===col+"G")continue;else{if(b[to][0]!==col)add(to);break}
-    }
-  }
-  return out;
-}
-function apply(s,m,promo){
-  const vk=m.fl==="ep"?m.to+(s.turn==="w"?8:-8):m.fl==="ap"?m.vic:m.to;
-  if(s.prot.length&&s.prot.includes(vk)&&s.b[vk]&&s.b[vk][0]!==s.b[m.from][0]){
-    const b2=s.b.slice(),W=trackW(s,{from:-1,to:-1},b2,s.turn,null,false),nc2={w:s.nc.w,b:s.nc.b};nc2[s.turn]=[];
-    return endTurn({...s,b:b2,prot:W.prot.filter(x=>x!==vk&&b2[x]),wit:W.wit,dodge:s.dodge.filter(x=>b2[x]),nc:nc2,ep:-1,chain:null,ex:null,soc:s.soc===s.turn?null:s.soc});
-  }
-  const b=s.b.slice(),c=Object.assign({},s.c),p=b[m.from],col=p[0];
-  const uq=m.fl==="uni"?b[m.via]:null;b[m.to]=p;b[m.from]=null;if(uq){b[m.from]=uq;b[m.via]=null}
-  if(m.fl==="cs"){b[m.to-1]=b[m.to+1];b[m.to+1]=null}
-  if(m.fl==="cl"){b[m.to+1]=b[m.to-2];b[m.to-2]=null}
-  if(canPro(s,m)){let t=promo||"Q";if(t==="Q"&&!lastRank(m.to))t="N";if(t!=="P")b[m.to]=col+t}
-  if(p[1]==="K"){c[col+"K"]=0;c[col+"Q"]=0}
-  for(const q of[m.from,m.to,m.via]){if(q===63)c.wK=0;if(q===56)c.wQ=0;if(q===7)c.bK=0;if(q===0)c.bQ=0}
-  const nc={w:s.nc.w,b:s.nc.b};nc[col]=[];const capd=s.b[m.to];
-  let ev=null,dg=s.dodge.filter(x=>x!==m.to).map(x=>x===m.from?m.to:x===m.via?m.from:x);
-  if(capd&&!noSwap&&s.dodge.includes(m.to)){
-    const e=[];for(const[dr,df]of K_OFF){const r=(m.to>>3)+dr,f=(m.to&7)+df;if(r>=0&&r<8&&f>=0&&f<8&&!b[r*8+f])e.push(r*8+f)}
-    if(e.length&&Math.random()<.5){const k=e[Math.floor(Math.random()*e.length)];b[k]=capd;ev={from:m.to,to:k};dg=dg.concat(k)}
-  }
-  let s2=s,ate=false,tk=-1,tt=-1;
-  const k=m.fl==="dbl"&&s.adv&&s.adv[col]?(m.from+m.to)/2:m.fl==="ep"||m.fl==="ap"?vk:-1;
-  if(k>=0){const q=b[k];
-    if(q&&q[0]!==col&&q[1]!=="J"){
-      const e=[];if(!noSwap&&s.dodge.includes(k))for(const[dr,df]of K_OFF){const r=(k>>3)+dr,f=(k&7)+df;if(r>=0&&r<8&&f>=0&&f<8&&!b[r*8+f])e.push(r*8+f)}
-      if(s.prot.includes(k))s2={...s,prot:s.prot.filter(x=>x!==k)};
-      else if(e.length&&Math.random()<.5){const t=e[Math.floor(Math.random()*e.length)];tk=k;tt=t;b[t]=q;b[k]=null;dg=dg.map(x=>x===k?t:x);s2={...s,wit:s.wit.map(w=>w.sq===k?{...w,sq:t}:w)}}
-      else{b[k]=null;ate=true;s2={...s,wit:s.wit.filter(w=>w.sq!==k)}}
-    }
-  }
-  const W=trackW(s2,m,b,col,ev,(!!capd&&capd[0]!==col&&!ev)||ate);
-  const roy={};for(const c2 of["w","b"]){const x=s.roy[c2],y=x<0?-1:x===m.from?m.to:x===m.via?m.from:x===m.to?(ev?ev.to:-1):x===tk?tt:x;roy[c2]=y>=0&&b[y]&&b[y][0]===c2?y:-1}
-  const ns={...s,roy,ex:null,b,turn:col,c,ep:m.fl==="dbl"?(m.from+m.to)/2:-1,hand:s.hand,nc,soc:s.soc,chain:null,kn:s.kn,adv:s.adv,wit:W.wit,prot:W.prot.filter(x=>b[x]),dodge:dg.filter(x=>b[x])};
-  const tr=x=>m.fl==="cs"&&x===m.to+1?m.to-1:m.fl==="cl"&&x===m.to-2?m.to+1:x===m.from?m.to:x===m.via?m.from:x===m.to?(ev?ev.to:-1):x===tk?tt:x;
-  ns.bind=(s.bind||[]).map(t=>({...t,a:tr(t.a),b:tr(t.b)})).filter(t=>b[t.a]?.[0]===t.c&&b[t.b]?.[0]===t.c);
-  const ally=!!capd&&capd[0]===col,foe=(!!capd&&!ally&&!ev)||ate,rear=col==="w"?(m.to>>3)>(m.from>>3):(m.to>>3)<(m.from>>3);
-  if(ally||(!s.bonus&&s.back?.[col]&&p[1]==="N"&&foe&&rear))return{...ns,bonus:1,grief:null};
-  if(p[1]==="M"&&capd&&capd[1]!=="K"){const cs={...ns,chain:m.to};if(pseudo(cs,m.to).some(x=>cs.b[x.to]))return cs}
-  if(!s.ex&&inRange(s,m.from)&&!capd&&!ate&&m.fl!=="ep"&&m.fl!=="ap"){const cs={...ns,ex:{from:m.from,to:m.to}};if(allMoves(cs).length)return cs}
-  return endTurn(ns);
-}
-const lastRank=to=>to>>3===0||to>>3===7;
-function canPro(s,m){const p=s.b[m.from],c=p[0],r=m.to>>3;return "PGF".includes(p[1])&&!s.nopro[c]&&pawnMv(m)&&(lastRank(m.to)||(s.fast[c]&&(c==="w"?r<=3:r>=4)))}
-function alive(s,c){const y=s.roy[c],q=y>=0&&s.b[y]&&s.b[y][0]===c,k=s.b.includes(c+"K"),m=s.rule[c];
-  return m==="queen"?q||["Q","J","I"].some(t=>s.b.includes(c+t)):m==="regent"?k||q:k}
-function winner(s){for(const c of["w","b"]){const y=s.roy[c];if(y>=0&&(!s.b[y]||s.b[y][0]!==c))s.roy={...s.roy,[c]:-1}}
-  const n=c=>s.b.filter(x=>x===c+"B").length;
-  for(const c of["w","b"])if(!alive(s,opp(c))||(s.rel[c]&&n(c)-n(opp(c))>=2))return c;return null}
-const pawnMv=m=>Math.abs((m.to>>3)-(m.from>>3))===1&&Math.abs((m.to&7)-(m.from&7))<=1;
-function endTurn(s){
-  const b=s.b.slice(),wit=[];
-  for(const w of s.wit){const left=w.owner===s.turn?w.left-1:w.left;if(left>0)wit.push({...w,left});else b[w.sq]=null}
-  return{...s,b,wit,prot:s.prot.filter(x=>b[x]),dodge:s.dodge.filter(x=>b[x]),turn:opp(s.turn),ply:(s.ply||0)+1,bonus:0,grief:null,passant:null,chain:null,ex:null,soc:s.soc===s.turn?null:s.soc};
-}
-function trackW(s,m,b,col,ev,cap){
-  const mv=x=>x===m.from?m.to:x===m.via?m.from:x;
-  const prot=s.prot.map(mv),wit=[];
-  for(const w of s.wit){
-    let sq=mv(w.sq),left=w.left,keep=true;
-    if(w.sq===m.to){if(ev)sq=ev.to;else keep=false}
-    else if(w.sq===m.from){if(cap){keep=false;if(!prot.includes(sq))prot.push(sq)}}
-    if(keep)wit.push({sq,left,owner:w.owner});
-  }
-  return{wit,prot};
-}
-function legal(s,i){
-  const p=s.b[i];if(!p||p[0]!==s.turn)return[];
-  const o=pseudo(s,i);if(s.ex){if(i===s.ex.to)return o.filter(m=>m.to!==s.ex.from);return inRange(s,i)?o:[]}return s.chain==null?o:(i===s.chain?o.filter(m=>s.b[m.to]):[]);
-}
-function anyLegal(s){for(let i=0;i<64;i++)if(s.b[i]&&s.b[i][0]===s.turn&&legal(s,i).length)return true;return false}
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #141a19;
+          --fg: #e6ece9;
+          --mut: #93a39f;
+          --lt: #b9c7bf;
+          --dk: #4d6a62;
+          --hint: rgba(0, 0, 0, 0.35);
+          --btn: #e6ece9;
+          --btnfg: #141a19;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #141a19;
+        --fg: #e6ece9;
+        --mut: #93a39f;
+        --lt: #b9c7bf;
+        --dk: #4d6a62;
+        --hint: rgba(0, 0, 0, 0.35);
+        --btn: #e6ece9;
+        --btnfg: #141a19;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 16px 0 24px;
+        min-height: 100%;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 4px 0 2px;
+        font-weight: 700;
+      }
+      #status {
+        font-size: 16px;
+        min-height: 24px;
+        text-align: center;
+        margin: 6px 0 12px;
+        color: var(--mut);
+      }
+      #status.alert {
+        color: var(--chk);
+        font-weight: 600;
+      }
+      #wrap {
+        --bs: min(94vw, 520px);
+        width: var(--bs);
+        position: relative;
+      }
+      #board {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        grid-template-rows: repeat(8, minmax(0, 1fr));
+        width: var(--bs);
+        height: var(--bs);
+        border-radius: 4px;
+        overflow: hidden;
+        box-shadow: 0 0 0 2px var(--fg);
+      }
+      .sq {
+        position: relative;
+        border: 0;
+        padding: 0;
+        margin: 0;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: calc(var(--bs) / 8 * 0.8);
+        line-height: 1;
+        cursor: pointer;
+        font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Apple Symbols", serif;
+      }
+      .sq.l {
+        background: var(--lt);
+      }
+      .sq.d {
+        background: var(--dk);
+      }
+      .sq.last::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--last);
+      }
+      .sq.sel {
+        box-shadow: inset 0 0 0 3px var(--sel);
+      }
 
-let S,hist,last,sel,moves,flipped=false,log;
-const $=id=>document.getElementById(id);
-function reset(){clearTimeout(aiT);thinking=false;pending=null;queue=[];via=-1;swapT=[];clocks={w:600,b:600};lost=null;S=initState();hist=[];log=[];aiLog=[];last=null;sel=-1;moves=[];render();showPhase(PHASES[0])}
-function status(){if(lost)return{t:(lost==="w"?"흑":"백")+" 승리! 시간 초과",a:1,over:1};
-  const can=anyLegal(S),who=S.turn==="w"?"백":"흑";
-  const wn=winner(S);if(wn)return{t:(wn==="w"?"백":"흑")+" 승리!",a:1,over:1};
-  return{t:(S.note?S.note+" · ":"")+`${who} 차례`,a:false,over:0};
-}
-function drawChains(){
-  let el=$("chains");
-  if(!el){el=document.createElementNS("http://www.w3.org/2000/svg","svg");el.id="chains";el.setAttribute("viewBox","0 0 8 8");$("wrap").appendChild(el)}
-  const at=i=>{const v=flipped?63-i:i;return[(v&7)+.5,(v>>3)+.68]};
-  const link=(x,y,g,n)=>`<g transform="translate(${x} ${y}) rotate(${g})">`+["#222 .085","#c9ced3 .045"].map(c=>{const[col,w]=c.split(" ");return n%2?`<path d="M-.11 0H.11" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`:`<ellipse rx=".12" ry=".07" fill="none" stroke="${col}" stroke-width="${w}"/>`}).join("")+"</g>";
-  let s="";
-  for(const t of S.bind||[]){
-    if(!S.b[t.a]||!S.b[t.b])continue;
-    const[x1,y1]=at(t.a),[x2,y2]=at(t.b),len=Math.hypot(x2-x1,y2-y1),g=Math.atan2(y2-y1,x2-x1)*180/Math.PI,n=Math.max(2,Math.round(len/.17));
-    for(let k=0;k<=n;k++)s+=link(x1+(x2-x1)*k/n,y1+(y2-y1)*k/n,g,k);
-    for(const[x,y]of[[x1,y1],[x2,y2]])for(let k=0;k<12;k++){const r=k*Math.PI/6;s+=link(x+.33*Math.cos(r),y+.12*Math.sin(r),Math.atan2(.12*Math.cos(r),-.33*Math.sin(r))*180/Math.PI,k)}
-  }
-  el.innerHTML=`<g opacity=".6">${s}</g>`;
-}
-function render(){
-  drawChains();
-  const bd=$("board");bd.innerHTML="";
-  const st=status(),ck=-1;
-  const RC=new Set(),RI=new Set();S.b.forEach((q,k)=>{if(q&&(q[1]==="C"||q[1]==="I")){for(const[dr,df]of K_OFF){const r=(k>>3)+dr,f=(k&7)+df;if(r>=0&&r<8&&f>=0&&f<8)(q[1]==="C"?RC:RI).add(r*8+f)}}});
-  for(let v=0;v<64;v++){
-    const i=flipped?63-v:v,r=i>>3,f=i&7,p=S.b[i];
-    const e=document.createElement("button");
-    e.className="sq "+((r+f)%2?"d":"l");
-    if(last&&(i===last.from||i===last.to))e.classList.add("last");
-    if(i===sel||(pending&&(i===pending.a||i===pending.b||(pending.g&&pending.g.includes(i)))))e.classList.add("sel");if(via<0&&swapT.includes(i))e.classList.add("swp");if(RC.has(i))e.classList.add("rc");if(RI.has(i))e.classList.add("ri");
-    if(i===ck)e.classList.add("chk");
-    const mv=moves.find(m=>m.to===i);
-    if(mv){e.classList.add("hint");if(p||mv.fl==="ep")e.classList.add("cap")}
-    e.setAttribute("aria-label",nm(i)+(p?" "+p:""));
-    if(p){const s=document.createElement("span");s.className="pc "+p[0]+" t"+p[1];s.innerHTML=GL[p[1]]+("AJILMU".includes(p[1])?"":"\uFE0E");e.appendChild(s)}
-    const wt=S.wit.find(w=>w.sq===i);if(wt){const x=document.createElement("span");x.className="bd wt";x.textContent=wt.left;e.appendChild(x)}
-    if(royal(i)){const x=document.createElement("span");x.className="bd ry";x.textContent="👑";e.appendChild(x)}
-        if(p&&S.nc[p[0]].includes(i)){const x=document.createElement("span");x.className="bd nc";x.textContent="⊘";e.appendChild(x)}
-    if(S.prot.includes(i)){const x=document.createElement("span");x.className="bd pr";x.textContent="✦";e.appendChild(x)}
-    if(S.dodge.includes(i)){const x=document.createElement("span");x.className="bd dg";x.textContent="💨";e.appendChild(x)}
-    const vr=v>>3,vf=v&7;
-    if(vf===0){const x=document.createElement("span");x.className="co r";x.textContent=8-r;e.appendChild(x)}
-    if(vr===7){const x=document.createElement("span");x.className="co f";x.textContent="abcdefgh"[f];e.appendChild(x)}
-    e.onclick=()=>click(i);
-    bd.appendChild(e);
-  }
-  const s=$("status");s.textContent=pending?pendText():st.t;s.className=st.a?"alert":"";
-  $("undo").disabled=!hist.length||!!pending;handRender();leftRender();
-  let h="";for(let k=0;k<log.length;k+=2)h+=`${k/2+1}. ${log[k]}${log[k+1]?" "+log[k+1]:""}&nbsp;&nbsp; `;
-  if(S.note&&aiLog[aiLog.length-1]!==S.note)aiLog.push(S.note);
-  h+=aiLog.map(x=>`<div>${x}</div>`).join("");
-  const hd=$("hist");hd.innerHTML=h;hd.scrollTop=hd.scrollHeight;
-}
-function click(i){
-  if(pending){pendClick(i);return}if(status().over||thinking||paused||(mode==="ai"&&S.turn!=="w")||$("promo").classList.contains("on"))return;
-  const mv=moves.find(m=>m.to===i);
-  if(mv){
-    const p=S.b[mv.from];
-    if(canPro(S,mv)){askPromo(mv);return}
-    play(mv);return;
-  }
-  const p=S.b[i];
-  if(sel>=0&&via<0&&swapT.includes(i)){via=i;moves=legal(S,sel).filter(m=>m.via===i);swapT=[]}
-  else if(p&&p[0]===S.turn&&i!==sel){via=-1;sel=i;const all=legal(S,i);moves=all.filter(m=>m.via==null);swapT=[...new Set(all.filter(m=>m.via!=null).map(m=>m.via))]}
-  else{via=-1;sel=-1;moves=[];swapT=[]}
-  render();
-}
-function askPromo(mv){
-  const pr=$("promo");pr.innerHTML="";const col=S.turn;
-  for(const t of lastRank(mv.to)?["Q","R","B","N"]:["R","B","N","P"]){
-    const b=document.createElement("button");b.textContent=GL[t]+"\uFE0E";b.style.color=col==="w"?"#fff":"#161c1b";
-    if(col==="w")b.style.textShadow="0 0 2px #000,0 0 2px #000";
-    b.setAttribute("aria-label","승급: "+t);
-    b.onclick=()=>{pr.classList.remove("on");play(mv,t)};pr.appendChild(b);
-  }
-  pr.classList.add("on");
-}
-function play(mv,promo){
-  const before=S,p=S.b[mv.from],cap=S.b[mv.to]||mv.fl==="ap"||mv.fl==="ep"||(mv.fl==="dbl"&&S.adv[S.turn]&&S.b[(mv.from+mv.to)/2]?.[0]===opp(S.turn));
-  const cont=S.chain!=null||!!S.ex||!!S.bonus;if(mode==="ai"&&S.turn==="w")S.note="";hist.push({S,last,log:log.slice(),ai:aiLog.slice()});
-  S=apply(S,mv,promo);last={from:mv.from,to:mv.to};
-  let n;
-  if(mv.fl==="cs")n="O-O";else if(mv.fl==="cl")n="O-O-O";
-  else{n=("PGF".includes(p[1])?(cap?nm(mv.from)[0]:""):p[1])+(cap?"x":"")+nm(mv.to)+(promo?"="+promo:"")}
-    const passed=!winner(S)&&!anyLegal(S);if(passed)S={...S,turn:opp(S.turn),ply:(S.ply||0)+1};if(cont&&log.length)log[log.length-1]+="·"+n;else log.push(n);if(passed)log.push("—");sel=-1;moves=[];via=-1;swapT=[];render();checkPhase();
-}
-$("undo").onclick=()=>{if(thinking||paused||pending||mode==="online")return;let h=hist.pop();if(!h)return;if(mode==="ai"&&h.S.turn!=="w"&&hist.length)h=hist.pop();S=h.S;last=h.last;log=h.log;aiLog=h.ai;sel=-1;moves=[];via=-1;swapT=[];$("promo").classList.remove("on");render()};
-$("flip").onclick=()=>{flipped=!flipped;render()};
-$("reset").onclick=()=>{$("promo").classList.remove("on");reset()};
-let aiDepth=2,deadline=0,mode="local",thinking=false,paused=false,aiT,picked=[],noSwap=false,pending=null,queue=[],via=-1,swapT=[],clocks={w:600,b:600},lost=null;
-// 단계 시작 시점: at = 두 사람이 둔 수의 합계(백 한 수 + 흑 한 수 = 2). 18 = 10번째 턴 시작, 38 = 20번째 턴 시작
-const PHASES=[{at:0,name:"오프닝"},{at:18,name:"미들게임"},{at:38,name:"엔드게임"}];
-const CARDS=[
-  {id:"horde",g:"♟",n:"호드",d:"킹 외 전부 폰, 폰 추가, 승급 불가"}
-];
-function applyHorde(side){
-  const r1=side==="w"?5:2,r2=side==="w"?4:3;
-  for(let i=0;i<64;i++)if(S.b[i]&&S.b[i][0]===side&&S.b[i][1]!=="K")S.b[i]=side+"H";
-  for(let f=0;f<8;f++)S.b[r1*8+f]=side+"H";
-  for(let f=1;f<=6;f++)S.b[r2*8+f]=side+"H";
-}
-function showPhase(ph,side){
-  paused=true;$("phTitle").textContent=ph.name;
-  const op=true;if(!side){side="w";if(ph.at===0)picked=[]}
-  $("phSub").textContent=op&&mode==="local"?(side==="b"?"흑: 카드를 한 장 고르세요":"백: 카드를 한 장 고르세요"):"카드를 한 장 고르세요";
-  const box=$("cards");box.innerHTML="";
-  for(const c of draw(ph)){
-    const b=document.createElement("button");b.className="card";
-    b.innerHTML=`<i>${CPT[c.id]?pieceSpan(side,CPT[c.id]):c.g}</i><b>${c.n}</b><span>${desc(c)}</span>`;
-    b.onclick=()=>{
-      takeCard(ph,side,c);
-      if(mode==="online"){netPick(ph,side);return}
-      if(op&&mode==="local"&&side==="w"){showPhase(ph,"b");return}
-      if(op&&mode==="ai"){const ac=draw(ph);const x=ac[Math.floor(Math.random()*ac.length)];takeCard(ph,"b",x);S.note="AI가 고른 카드: "+x.n}
-      $("phase").classList.remove("on");paused=false;hist=[];render();runQueue();
-    };
-    box.appendChild(b);
-  }
-  $("phase").classList.add("on");
-}
-const PTS={G:1,F:1,Y:3,P:1,H:1,N:3,M:3,A:2,U:6,I:9,L:3,C:2,B:3,R:5,Q:9,J:9};
-const MID=[
-  {id:"unicorn",g:"🦄",n:"페가수스",d:"보관: 비숍 2개로 퀸을 페가수스로. 아군과 교대 도약 가능. 킹 없으면 패배 위험"},
-  {id:"gambit",g:"🐎",n:"몽골리안 갬빗",d:"즉시: 킹 외 전부 말로"},
-  {id:"soc",g:"🚩",n:"사회주의",d:"보관: 상대 다음 턴, 기물이 폰처럼 이동"},
-  {id:"jester",g:"🤡",n:"광대",d:"보관: 퀸이 광대로. 킹만(상대가 Qe1!!·대리청정이면 퀸도) 잡고, 킹에게만 잡힘"},
-  
-  {id:"bless",g:"✦",n:"가호",d:"보관: 아군 하나가 1회 잡히지 않음"},
-  {id:"dodge",g:"💨",n:"회피",d:"보관: 아군 하나가 잡힐 때 50% 주변으로 회피"},
-  {id:"troll",g:"🚋",n:"트롤리 딜레마",d:"즉시: 적 A=B+C(점수), 한쪽만 생존"}
-];
-const cardById=id=>[...MID,LOB,WITCHC].find(c=>c.id===id);
-const CPT={mad:"M",idol:"I",cmdr:"C",ali:"A",lobster:"L",unicorn:"U",jester:"J",uni2:"Y"};
-const pieceSpan=(col,t)=>`<span class="pc ${col} t${t}">${GL[t]+("AJILMU".includes(t)?"":"\uFE0E")}</span>`;
-function wpick(pool,w,n){const out=[],p=pool.slice();while(out.length<n&&p.length){const t=p.reduce((a,c)=>a+w(c),0);let r=Math.random()*t,i=0;for(;i<p.length;i++){r-=w(p[i]);if(r<=0)break}if(i>=p.length)i=p.length-1;out.push(p.splice(i,1)[0])}return out}
-function draw(ph){
-  const used=new Set(picked.map(x=>x.card)),sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-  const pool=(ph.at===0?[CARDS[0],MADC,IDOLC,CMDRC,WITCHC,ADVC,...OPEN,MIDX.find(c=>c.id==="back"),...MID.filter(c=>!MIDONLY.includes(c.id))]:ph.at===18?[...MID,...MIDX]:[ALI,LOB,RIDE,...ENDX,MIDX.find(c=>c.id==="passant")]).filter(c=>!used.has(c.id));
-  return sh(ph.at===0?wpick(pool,c=>MID.includes(c)?.5:1,3):sh(pool).slice(0,3));
-}
-function applyConv(side,to){
-  const idx=[];for(let i=0;i<64;i++){const p=S.b[i];if(p&&p[0]===side&&p[1]!=="K"){S.b[i]=side+to;idx.push(i)}}
-  S.nc={...S.nc,[side]:S.nc[side].concat(idx)};
-}
-function takeCard(ph,side,c){
-  picked.push({phase:ph.name,side,card:c.id});
-  if(c.id==="horde"){applyHorde(side);S.nopro={...S.nopro,[side]:1}}
-  else if(c.id==="qe1"){const k=S.b.indexOf(side+"K"),y=S.roy[side];if(k>=0&&y>=0){S.b[k]=S.b[y];S.b[y]=null;S.roy={...S.roy,[side]:k};S.rule={...S.rule,[side]:"queen"}}}
-  else if(c.id==="regent")S.rule={...S.rule,[side]:"regent"};
-  else if(c.id==="fast"||c.id==="rel")S[c.id]={...S[c.id],[side]:1};
-  else if(c.id==="ghost")S.b.forEach((q,k)=>{if(q===side+"P"||q===side+"H")S.b[k]=side+"G"});
-  else if(c.id==="flag")queue.push("f"+side);else if(c.id==="uni2")queue.push("n"+side);
-  else if(c.id==="gambit")applyConv(side,"N");else if(c.id==="mad")queue.push("m"+side);else if(c.id==="cmdr")queue.push("c"+side);else if(c.id==="ride")S.kn={...S.kn,[side]:1};else if(c.id==="adv")S.adv={...S.adv,[side]:1};else if(c.id==="ali")applyAli(side);else if(c.id==="idol")applyFrom(side,"Q","I");
-  else if(c.id==="london")london(side);else if(c.id==="back")S.back={...S.back,[side]:1};else if(["bind","grief","passant"].includes(c.id))S.hand={...S.hand,[side]:S.hand[side].concat(c.id)};
-  else if(c.id==="troll")queue.push(side);
-  else if(cardById(c.id))S.hand={...S.hand,[side]:S.hand[side].concat(c.id)};
-}
-function inCmd(s,i){const c=s.b[i][0],r=i>>3,f=i&7;for(let k=0;k<64;k++)if(s.b[k]===c+"C"&&k!==i&&Math.abs((k>>3)-r)<=1&&Math.abs((k&7)-f)<=1)return true;return false}
-function inRange(s,i){const c=s.b[i][0],r=i>>3,f=i&7;for(let k=0;k<64;k++)if(s.b[k]===c+"I"&&k!==i&&Math.abs((k>>3)-r)<=1&&Math.abs((k&7)-f)<=1)return true;return false}
-function applyFrom(side,a,z){const idx=[];for(let i=0;i<64;i++)if(S.b[i]===side+a){S.b[i]=side+z;idx.push(i)}S.nc={...S.nc,[side]:S.nc[side].concat(idx)}}
-function applyAli(side){
-  const idx=[];for(let i=0;i<64;i++)if(S.b[i]===side+"N"){S.b[i]=side+"A";idx.push(i)}
-  for(const i of idx.slice()){const e=[];for(const[dr,df]of K_OFF){const r=(i>>3)+dr,f=(i&7)+df;if(r>=0&&r<8&&f>=0&&f<8&&!S.b[r*8+f])e.push(r*8+f)}
-    if(e.length){const k=e[Math.floor(Math.random()*e.length)];S.b[k]=side+"A";idx.push(k)}}
-  S.nc={...S.nc,[side]:S.nc[side].concat(idx)};
-}
-function startPick(c,t){
-  const pc={m1:["N"],c1:["P","H"],f1:["P","H","G"],n1:["N"]}[t],to={m1:"M",c1:"C",f1:"F",n1:"Y"}[t],ks=[];for(let i=0;i<64;i++)if(pc.some(x=>S.b[i]===c+x))ks.push(i);
-  if(!ks.length)return false;
-  if(mode==="ai"&&c==="b"){const i=ks[Math.floor(Math.random()*ks.length)];S.b[i]="b"+to;S.nc={...S.nc,b:S.nc.b.concat(i)};return false}
-  pending={t,c};render();return true;
-}
-const MADC={id:"mad",g:"\u265E",n:"광마",d:"즉시: 말 하나를 광마로. 잡으면 연속 이동"};
-const IDOLC={id:"idol",g:"🎤",n:"아이돌",d:"즉시: 퀸→아이돌. 주변 아군이 잡지 않고 움직이면 한 번 더 이동(같은 말 또는 다른 주변 아군)"};
-const ALI={id:"ali",g:"🏺",n:"알리바바",d:"즉시: 말마다 알리바바 2개"};
-const LOB={id:"lobster",g:"🦞",n:"랍스타",d:"보관: 빈칸에 소환. 앞 3칸만 이동"};
-const CMDRC={id:"cmdr",g:"🛡",n:"기사단장",d:"즉시: 폰→기사단장, 주변 아군은 말처럼 이동"};
-const WITCHC={id:"witch",g:"🧹",n:"마녀사냥",d:"보관: 무작위 적 하나에 표식. 그 말이 3턴 안에 못 잡으면 소멸(가호·회피 무시). 잡으면 해제되고 가호를 얻음"};
-const RIDE={id:"ride",g:"🏇",n:"승마",d:"즉시: 킹이 말처럼도 이동"};
-const ADVC={id:"adv",g:"⚔",n:"전진부대",d:"즉시: 폰의 첫 2칸 전진 때 앞의 기물(아군·광대 포함)을 넘어 도착 칸의 적을 잡거나, 앞의 적과 도착 칸의 적을 잡음"};
-const OPEN=[{id:"london",g:"🏰",n:"런던 시스템",d:"즉시: 런던 시스템 대형으로 시작"},{id:"qe1",g:"♛",n:"Qe1!!",d:"즉시: 퀸이 킹을 먹음. 퀸이 다 잡히면 패배"},{id:"regent",g:"👑",n:"대리청정",d:"즉시: 킹과 원래 퀸이 모두 잡혀야 패배"}];
-const MIDX=[{id:"back",g:"↩",n:"뒤로 가는 나이트",d:"패시브: 나이트가 뒤로 가며 적을 잡으면 1턴 더"},{id:"bind",g:"⛓",n:"속박",d:"보관: 적 둘을 묶어 3칸 넘게 못 떨어지게 함"},{id:"grief",g:"🧌",n:"트롤",d:"보관: 이번 턴 아군을 잡으면 1턴 더"},{id:"passant",g:"🎯",n:"앙파상",d:"보관: 이번 턴, 폰 옆의 어떤 적이든(킹 포함, 광대 제외) 앙파상"},{id:"ghost",g:"👻",n:"고스트",d:"즉시: 폰이 고스트로. 아군 원거리 기물이 통과"},{id:"flag",g:"🎌",n:"기수",d:"즉시: 폰 하나를 기수로. 같은 가로줄 폰은 옆 1칸 이동·잡기"},{id:"fast",g:"⏫",n:"신속한 승진",d:"즉시: 5랭크부터 승진 가능 (퀸 제외)"}];
-const ENDX=[{id:"uni2",g:"🦄",n:"유니콘",d:"즉시: 말 하나를 유니콘으로. 빈칸 어디든 이동, 잡기는 말처럼"},{id:"rel",g:"⛪",n:"종교승리",d:"패시브: 비숍이 상대보다 2개 이상 많으면 승리"}];
-const MIDONLY=["gambit","bless","dodge","troll"];
-const desc=c=>c.d+(CPT[c.id]||c.id==="gambit"||c.id==="flag"?" (첫 1수 잡기 불가)":"");
-let tip="",aiLog=[];
-const royal=k=>{const q=S.b[k];return !!q&&!!S.rule[q[0]]&&S.roy[q[0]]===k};
-function clean(){S.prot=S.prot.filter(x=>S.b[x]);S.dodge=S.dodge.filter(x=>S.b[x]);S.wit=S.wit.filter(w=>S.b[w.sq])}
-function pegasus(c,nc){const bs=[];S.b.forEach((q,k)=>{if(q===c+"B")bs.push(k)});const y=S.roy[c],q=y>=0&&S.b[y]===c+"Q"?y:S.b.indexOf(c+"Q");
-  if(bs.length<2||q<0||S.b.includes(c+"U"))return false;S.b[bs[0]]=S.b[bs[1]]=null;S.b[q]=c+"U";if(q===y&&!S.b.includes(c+"K"))S.roy={...S.roy,[c]:-1};nc.push(q);clean();return true}
-const ALLC=()=>[...OPEN,...MIDX,...ENDX,...CARDS,MADC,IDOLC,ALI,CMDRC,LOB,WITCHC,RIDE,ADVC,...MID];
-const fmt=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
-function renderClock(){
-  const bot=flipped?"b":"w",top=opp(bot);
-  for(const[id,sd]of[["clkTop",top],["clkBot",bot]]){const e=$(id);e.textContent=(sd==="w"?"백 ":"흑 ")+fmt(clocks[sd]);e.className="clk"+(S.turn===sd&&!lost?" on":"")}
-}
-function handRender(){
-  const bot=flipped?"b":"w",top=opp(bot),ov=status().over;
-  for(const[id,sd]of[["cTop",top],["cBot",bot]]){
-    const box=$(id);box.innerHTML="";const mine=S.turn===sd&&!pending&&!paused&&!thinking&&!ov&&(mode==="local"||sd===(mode==="online"?myColor:"w"));
-    for(const pk of picked.filter(x=>x.side===sd)){
-      const c=ALLC().find(x=>x.id===pk.card);if(!c)continue;
-      const avail=S.hand[sd].includes(c.id),can=avail&&mine;
-      const e=document.createElement(can?"button":"span");e.className="chip"+(avail?"":" used");e.textContent=c.g+" "+c.n;e.title=desc(c);
-      if(can)e.onclick=()=>useCard(c.id);box.appendChild(e);
-      const q=document.createElement("button"),key=sd+c.id;q.className="chip";q.textContent="ⓘ";q.setAttribute("aria-label",c.n+" 설명");q.onclick=()=>{tip=tip===key?"":key;handRender()};box.appendChild(q);
-      if(tip===key){const d=document.createElement("div");d.style.cssText="width:100%;font-size:13px";d.textContent=desc(c);box.appendChild(d)}
-    }
-    if((S.chain!=null||S.ex||S.bonus)&&mine){const b=document.createElement("button");b.className="chip";b.textContent="연속 이동 끝";b.onclick=()=>{S=endTurn(S);sel=-1;moves=[];render();checkPhase()};box.appendChild(b)}
-  }
-  renderClock();
-}
-let lastT=performance.now();
-setInterval(()=>{const n=performance.now(),d=(n-lastT)/1000;lastT=n;
-  if(!S||$("game").hidden||paused||pending||lost||winner(S))return;
-  clocks[S.turn]-=d;if(clocks[S.turn]<=0&&(mode!=="online"||S.turn===myColor)){clocks[S.turn]=0;lost=S.turn;render();net();return}
-  renderClock()},250);
-function useCard(id){
-  if(paused||thinking||pending||status().over)return;
-  const side=S.turn,idx=[];
-  const conv=(a,z)=>{for(let i=0;i<64;i++)if(S.b[i]===side+a){S.b[i]=side+z;idx.push(i)}return idx.length};
-  if(id==="unicorn"){if(!pegasus(side,idx))return}
-  if(id==="jester"&&!conv("Q","J"))return;
-  if(id==="witch"){const cs=[];S.b.forEach((q,k)=>{if(q&&q[0]===opp(side)&&q[1]!=="K"&&!royal(k)&&!S.wit.some(w=>w.sq===k))cs.push(k)});if(!cs.length)return;S.wit=S.wit.concat({sq:cs[Math.floor(Math.random()*cs.length)],left:3,owner:opp(side)});S.hand={...S.hand,[side]:S.hand[side].filter(x=>x!=="witch")};render();return}
-  if(id==="grief")S.grief=side;
-  if(id==="passant"){if(!S.b.some((q,k)=>q&&q[0]===side&&!S.nc[side].includes(k)&&apTargets(S,k).length))return;S.passant=side}
-  if(id==="bind"){pending={t:"b1",c:side};render();return}
-  if(id==="bless"||id==="dodge"){pending={t:id==="bless"?"g1":"d1",c:side};render();return}
-  if(id==="lobster"){pending={t:"l1",c:side};render();return}if(id==="soc")S.soc=opp(side);
-  S.nc={...S.nc,[side]:S.nc[side].concat(idx)};
-  S.hand={...S.hand,[side]:S.hand[side].filter(x=>x!==id)};
-  sel=-1;moves=[];swapT=[];via=-1;render();
-}
-function subsetFind(arr,target){
-  const r=Array(target+1).fill(null);r[0]=[];
-  for(const k of arr){const v=PTS[S.b[k][1]];for(let t=target;t>=v;t--)if(!r[t]&&r[t-v])r[t]=r[t-v].concat(k)}
-  return target>0?r[target]:null;
-}
-function startTroll(c){
-  const e=opp(c),all=[];S.b.forEach((q,k)=>{if(q&&q[0]===e&&q[1]!=="K"&&!royal(k))all.push(k)});
-  const ok=all.filter(a=>subsetFind(all.filter(x=>x!==a),PTS[S.b[a][1]]));
-  if(!ok.length)return false;
-  if(mode==="ai"&&c==="b"){const a=ok[Math.floor(Math.random()*ok.length)],g=subsetFind(all.filter(x=>x!==a).sort(()=>Math.random()-.5),PTS[S.b[a][1]]);askSave(c,a,g);return true}
-  pending={t:"s1",c};render();return true;
-}
-function askSave(c,a,g){
-  pending={t:"s3",c,a,g};render();
-  if(mode==="ai"&&opp(c)==="b")aiT=setTimeout(()=>resolveTroll(Math.random()<.5?"a":"g"),900);
-  else showTrolley();
-}
-function showTrolley(){
-  const p=pending,box=$("trBtns");box.innerHTML="";
-  $("trSub").textContent=(opp(p.c)==="w"?"백":"흑")+"의 선택 · 점수: 폰·고스트·기수 1, 기사단장·알리바바 2, 말·비숍·랍스타·광마·유니콘 3, 룩 5, 페가수스 6, 퀸·광대·아이돌 9";
-  const pts=PTS[S.b[p.a][1]];
-  const mk=(ids,label,key)=>{
-    const b=document.createElement("button");b.className="tr";const row=document.createElement("div");row.className="trp";
-    for(const k of ids){const q=S.b[k],s=document.createElement("span");s.className="pc "+q[0]+" t"+q[1];s.innerHTML=GL[q[1]]+("AJILMU".includes(q[1])?"":"\uFE0E");row.appendChild(s)}
-    const t=document.createElement("div");t.className="trl";t.textContent=label+" · "+ids.map(k=>nm(k)+[S.prot.includes(k)?" 가호":"",S.dodge.includes(k)?" 회피":"",S.wit.some(w=>w.sq===k)?" 마녀사냥":""].join("")).join(", ");b.appendChild(row);b.appendChild(t);b.onclick=()=>resolveTroll(key);box.appendChild(b);
-  };
-  mk([p.a],"기물 "+pts+"점","a");
-  mk(p.g,p.g.map(k=>PTS[S.b[k][1]]).join("+")+"="+pts+"점","g");
-  $("trolley").classList.add("on");
-}
-function resolveTroll(key){
-  const p=pending,dead=key==="a"?p.g:[p.a];
-  dead.forEach(k=>{S.b[k]=null});clean();
-  $("trolley").classList.remove("on");pending=null;render();runQueue();
-}
-function pendClick(i){
-  const p=pending,e=opp(p.c),v=S.b[i];
-  if(p.t==="b1"||p.t==="b2"){if(!v||v[0]!==e){pending=null;render();return}
-    if(p.t==="b1"){pending={t:"b2",c:p.c,a:i};render();return}
-    if(i===p.a||dist(i,p.a)>3)return;S.bind=(S.bind||[]).concat({a:p.a,b:i,c:e});S.hand={...S.hand,[p.c]:S.hand[p.c].filter(x=>x!=="bind")};pending=null;render();return}
-  if(p.t==="f1"||p.t==="n1"){if(!v||v[0]!==p.c||!(p.t==="f1"?"PHG":"N").includes(v[1]))return;S.b[i]=p.c+(p.t==="f1"?"F":"Y");S.nc={...S.nc,[p.c]:S.nc[p.c].concat(i)};pending=null;render();runQueue();return}
-  if(p.t==="m1"){if(v!==p.c+"N")return;S.b[i]=p.c+"M";S.nc={...S.nc,[p.c]:S.nc[p.c].concat(i)};pending=null;render();runQueue();return}
-  if(p.t==="s1"||p.t==="s2"||p.t==="s3"){
-    if(p.t==="s3"||(mode==="ai"&&p.c==="b"))return;
-    if(!v||v[0]!==e||v[1]==="K"||royal(i))return;
-    const en=[];S.b.forEach((q,k)=>{if(q&&q[0]===e&&q[1]!=="K"&&!royal(k))en.push(k)});
-    if(p.t==="s1"){if(!subsetFind(en.filter(x=>x!==i),PTS[v[1]]))return;pending={t:"s2",c:p.c,a:i,g:[]};render();return}
-    if(i===p.a){pending={t:"s1",c:p.c};render();return}
-    const g=p.g.includes(i)?p.g.filter(x=>x!==i):p.g.concat(i);
-    const sum=g.reduce((t,k)=>t+PTS[S.b[k][1]],0),tg=PTS[S.b[p.a][1]];
-    if(sum>tg)return;
-    if(sum===tg){askSave(p.c,p.a,g);return}
-    pending={...p,g};render();return;
-  }
-  if(p.t==="g1"||p.t==="d1"){
-    if(v&&v[0]===p.c){const g=p.t==="g1";if(g&&!S.prot.includes(i))S.prot=S.prot.concat(i);if(!g&&!S.dodge.includes(i))S.dodge=S.dodge.concat(i);S.hand={...S.hand,[p.c]:S.hand[p.c].filter(x=>x!==(g?"bless":"dodge"))}}
-    pending=null;render();return;
-  }
-  if(p.t==="c1"){if(v!==p.c+"P"&&v!==p.c+"H")return;S.b[i]=p.c+"C";S.nc={...S.nc,[p.c]:S.nc[p.c].concat(i)};pending=null;render();runQueue();return}
-  if(p.t==="l1"){if(!v){S.b[i]=p.c+"L";S.nc={...S.nc,[p.c]:S.nc[p.c].concat(i)};S.hand={...S.hand,[p.c]:S.hand[p.c].filter(x=>x!=="lobster")}}pending=null;render();return}
-}
-function pendText(){
-  const p=pending,n=x=>x==="w"?"백":"흑";
-  if(p.t==="b1"||p.t==="b2")return n(p.c)+(p.t==="b1"?": 묶을 첫 번째 적을 고르세요":": 3칸 안의 두 번째 적을 고르세요");
-  if(p.t==="f1")return n(p.c)+": 기수로 바꿀 폰 하나를 고르세요";
-  if(p.t==="n1")return n(p.c)+": 유니콘으로 바꿀 말 하나를 고르세요";
-  if(p.t==="m1")return n(p.c)+": 광마로 바꿀 말 하나를 고르세요";
-  if(p.t==="s1")return n(p.c)+": 기물 하나(A)를 고르세요. 다른 적 기물들의 점수 합과 같아야 해요";
-  if(p.t==="s2"){const g=p.g.reduce((t,k)=>t+PTS[S.b[k][1]],0);return n(p.c)+": 합이 "+PTS[S.b[p.a][1]]+"점이 되도록 다른 기물을 고르세요 (현재 "+g+"점)"}
-  if(p.t==="s3")return n(opp(p.c))+": 살릴 쪽을 고르는 중";
-  if(p.t==="g1"||p.t==="d1")return n(p.c)+(p.t==="g1"?": 가호":": 회피")+"를 부여할 아군을 고르세요 (다른 곳을 누르면 취소)";
-  if(p.t==="c1")return n(p.c)+": 기사단장으로 바꿀 폰 하나를 고르세요";
-  if(p.t==="l1")return n(p.c)+": 랍스타를 소환할 빈칸을 고르세요 (다른 곳을 누르면 취소)";
-  return "";
-}
-function runQueue(){
-  while(queue.length){const q=queue.shift();if(q.length===2?startPick(q[1],q[0]+"1"):startTroll(q))return}
-  maybeAI();
-}
-function leftRender(){
-  const nx=PHASES.find(p=>p.at>(S.ply||0));
-  $("nextAug").textContent=nx?`다음 증강(${nx.name})까지 ${Math.ceil((nx.at-(S.ply||0))/2)}수`:"더 이상의 증강 없음.";
-  $("gLocal").classList.toggle("cur",mode==="local");$("gAI").classList.toggle("cur",mode==="ai");
-  let wp=Math.round(100/(1+Math.exp(evalS(S)/400)));wp=Math.min(99,Math.max(1,wp));
-  const wn=winner(S);if(wn)wp=wn==="w"?100:0;
-  $("wfill").style.width=wp+"%";$("wW").textContent="백 "+wp+"%";$("wB").textContent="흑 "+(100-wp)+"%";
-}
-function checkPhase(){const ph=PHASES.find(p=>p.at>0&&p.at<=(S.ply||0)&&!(S.donePhases||[]).includes(p.at));if(ph&&!status().over){S={...S,donePhases:(S.donePhases||[]).concat(ph.at)};showPhase(ph)}else maybeAI()}
-const VAL={G:110,F:140,Y:500,C:200,I:900,L:300,M:350,A:200,U:650,J:900,H:100,P:100,N:320,B:330,R:500,Q:900,K:0};
-function evalS(s){let v=0;for(let i=0;i<64;i++){const p=s.b[i];if(!p)continue;const r=i>>3,f=i&7;let x=VAL[p[1]];const cen=3.5-Math.max(Math.abs(r-3.5),Math.abs(f-3.5));if(p[1]!=="K"&&p[1]!=="R")x+=cen*4;if("PHGF".includes(p[1]))x+=(p[0]==="b"?r:7-r)*6;v+=p[0]==="b"?x:-x}const w=winner(s);return w?(w==="b"?1e6:-1e6):v}
-function allMoves(s){const o=[];for(let i=0;i<64;i++)if(s.b[i]&&s.b[i][0]===s.turn)for(const m of legal(s,i))o.push(m);return o}
-function order(s,ms){const v=m=>s.b[m.to]?10000+(VAL[s.b[m.to][1]]||0)-VAL[s.b[m.from][1]]/10+(s.b[m.to][1]==="K"?5000:0):0;return ms.sort((x,y)=>v(y)-v(x))}
-function search(s,d,a,b){
-  if(deadline&&Date.now()>deadline)throw "time";
-  if(d===0||winner(s))return evalS(s);
-  const ms=order(s,allMoves(s));
-  if(!ms.length)return inCheck(s.b,s.turn)?(s.turn==="b"?-1e5-d:1e5+d):0;
-  if(s.turn==="b"){let best=-1e9;for(const m of ms){best=Math.max(best,search(apply(s,m,"Q"),d-1,a,b));a=Math.max(a,best);if(a>=b)break}return best}
-  let best=1e9;for(const m of ms){best=Math.min(best,search(apply(s,m,"Q"),d-1,a,b));b=Math.min(b,best);if(a>=b)break}return best;
-}
-function aiCards(){
-  const me="b",en="w",h=S.hand.b.slice().sort(()=>Math.random()-.5),nc=[];
-  const own=f=>{const o=[];S.b.forEach((q,k)=>{if(q&&q[0]===me&&f(q,k))o.push(k)});return o};
-  const best=o=>o.sort((a,b)=>VAL[S.b[b][1]]-VAL[S.b[a][1]])[0];
-  for(const id of h){
-    if(Math.random()>.4)continue;
-    let ok=false;
-    if(id==="witch"){const c=[];S.b.forEach((q,k)=>{if(q&&q[0]===en&&q[1]!=="K"&&!royal(k)&&!S.wit.some(w=>w.sq===k))c.push(k)});if(c.length){S.wit=S.wit.concat({sq:c[Math.floor(Math.random()*c.length)],left:3,owner:en});ok=true}}
-    else if(id==="bless"){const o=own((q,k)=>q[1]!=="K"&&!S.prot.includes(k));if(o.length){S.prot=S.prot.concat(best(o));ok=true}}
-    else if(id==="dodge"){const o=own((q,k)=>q[1]!=="K"&&!S.dodge.includes(k));if(o.length){S.dodge=S.dodge.concat(best(o));ok=true}}
-    else if(id==="soc"){S.soc=en;ok=true}
-    else if(id==="grief"){const g={...S,grief:me},val=q=>q[1]==="K"?1e4:VAL[q[1]];
-      if(allMoves(g).some(m=>{const x=g.b[m.to];if(!x||x[0]!==me)return false;const n=apply(g,m,"Q");return n.turn===me&&allMoves(n).some(y=>n.b[y.to]&&n.b[y.to][0]===en&&val(n.b[y.to])>val(x))})){S.grief=me;ok=true}}
-    else if(id==="passant"){if(S.b.some((q,k)=>q&&q[0]===me&&!S.nc[me].includes(k)&&apTargets(S,k).length)){S.passant=me;ok=true}}
-    else if(id==="bind"){const w=[];S.b.forEach((q,k)=>{if(q&&q[0]===en)w.push(k)});const a=best(w),o=w.find(k=>k!==a&&dist(k,a)<=3);if(w.length>=2&&o!=null&&!(S.bind||[]).some(t=>(t.a===a&&t.b===o)||(t.a===o&&t.b===a))){S.bind=(S.bind||[]).concat({a,b:o,c:en});ok=true}}
-    else if(id==="jester"){const o=own(q=>q[1]==="Q");if(o.length){o.forEach(k=>{S.b[k]="bJ"});nc.push(...o);ok=true}}
-    else if(id==="lobster"){const e=[];for(let k=8;k<48;k++)if(!S.b[k])e.push(k);if(e.length){const k=e[Math.floor(Math.random()*e.length)];S.b[k]="bL";nc.push(k);ok=true}}
-    else if(id==="unicorn"){if(S.b.includes("bK")||S.b.filter(q=>q==="bQ").length>1)ok=pegasus("b",nc)}
-    if(ok){S.note="AI가 카드 사용: "+ALLC().find(x=>x.id===id).n;S.hand={...S.hand,b:S.hand.b.filter(x=>x!==id)};S.nc={...S.nc,b:S.nc.b.concat(nc)};return}
-  }
-}
-function aiMove(){if(S.chain==null&&!S.ex&&!S.bonus)aiCards();noSwap=true;
-  const ms=allMoves(S);if(!ms.length){noSwap=false;thinking=false;return}
-  order(S,ms.sort(()=>Math.random()-.5));
-  const end=Date.now()+[0,500,1000,2500,5000][aiDepth];
-  let best=ms[0];
-  try{for(let d=1;d<=aiDepth;d++){
-    deadline=d>1?end:0;
-    let top=-1e9,cur=ms[0];
-    for(const m of ms){
-      const v=search(apply(S,m,"Q"),d,aiDepth===1?-1e9:top,1e9)+(aiDepth===1?Math.random()*80:0);
-      if(v>top){top=v;cur=m}
-    }
-    best=cur;ms.splice(ms.indexOf(cur),1);ms.unshift(cur);
-  }}catch(e){if(e!=="time")throw e}
-  deadline=0;
-  noSwap=false;thinking=false;play(best,canPro(S,best)?(lastRank(best.to)?"Q":"N"):undefined);
-}
-function maybeAI(){
-  if(mode!=="ai"||S.turn!=="b"||status().over)return;
-  thinking=true;$("status").textContent="AI가 생각 중…";aiT=setTimeout(aiMove,350);
-}
-function start(m,d){if(d)aiDepth=d;mode=m;flipped=false;$("menu").hidden=true;$("game").hidden=false;reset()}
-$("mLocal").onclick=()=>start("local");
-$("gLocal").onclick=()=>start("local");$("gAI").onclick=()=>start("ai");
-$("mAI").onclick=()=>{$("aiOptions").hidden=!$("aiOptions").hidden};
-$("menuBtn").onclick=()=>{clearTimeout(aiT);thinking=false;$("promo").classList.remove("on");$("game").hidden=true;$("menu").hidden=false};
-/* ====== 온라인 대전 (PeerJS) ====== */
-let peer=null,conn=null,myColor="w";
-const online=()=>mode==="online";
-const say=t=>{$("onMsg").textContent=t};
-function net(x){if(online()&&conn&&conn.open)conn.send({S,last,log,aiLog,picked,clocks,lost,queue,pending,...x})}
-const _sp=showPhase,_cp=checkPhase,_rq=runQueue,_pc=pendClick,_uc=useCard,_rt=resolveTroll,_ck=click,_rs=reset,_st=status,_rd=render;
-showPhase=(ph,side)=>{
-  if(!online())return _sp(ph,side);
-  const sd=side||"w";
-  if(sd===myColor)return _sp(ph,sd);
-  paused=true;$("phTitle").textContent=ph.name;$("phSub").textContent=(sd==="w"?"백":"흑")+"이 카드를 고르는 중…";$("cards").innerHTML="";$("phase").classList.add("on");
-};
-function netPick(ph,side){
-  if(side==="w"){net({next:[ph.at,"b"]});showPhase(ph,"b");return}
-  $("phase").classList.remove("on");paused=false;hist=[];render();net({done:true});runQueue();
-}
-checkPhase=()=>{net({move:true});_cp()};
-runQueue=()=>{
-  if(online()&&queue.length&&queue[0].slice(-1)!==myColor)return;
-  const n=queue.length;_rq();if(queue.length!==n)net();
-};
-pendClick=i=>{_pc(i);net()};
-resolveTroll=k=>{_rt(k);net()};
-useCard=id=>{if(online()&&(S.turn!==myColor||queue.length))return;_uc(id);net()};
-click=i=>{
-  if(online()&&(pending?(pending.t==="s3"?opp(pending.c):pending.c)!==myColor:queue.length||S.turn!==myColor))return;
-  _ck(i);
-};
-reset=()=>{if(online()){if(myColor!=="w")return;picked=[]}_rs();net({open:true})};
-status=()=>{const r=_st();if(online()&&!r.over)r.t=(myColor==="w"?"[나: 백] ":"[나: 흑] ")+r.t;return r};
-render=()=>{_rd();$("reset").disabled=online()&&myColor==="b";if(online())$("undo").disabled=true};
-function receive(m){
-  if(!m||!m.S||!Array.isArray(m.S.b))return;
-  const clean=a=>(Array.isArray(a)?a:[]).map(x=>String(x).replace(/[<>&]/g,""));
-  S=m.S;last=m.last;log=clean(m.log);aiLog=clean(m.aiLog);picked=m.picked;clocks=m.clocks;lost=m.lost;queue=m.queue;pending=m.pending;
-  sel=-1;moves=[];via=-1;swapT=[];
-  if(m.open){hist=[];showPhase(PHASES[0],"w")}
-  if(m.next){const ph=PHASES.find(p=>p.at===m.next[0]);if(ph)showPhase(ph,m.next[1])}
-  if(m.done){$("phase").classList.remove("on");paused=false;hist=[]}
-  if(pending&&pending.t==="s3"&&opp(pending.c)===myColor)showTrolley();else $("trolley").classList.remove("on");
-  render();
-  if(m.move)_cp();
-  if(!paused&&!pending&&queue.length)runQueue();
-}
-/* 랜덤 매칭: 대기 자리(LOBBY) 하나를 먼저 잡은 사람이 백으로 기다리고, 다음 사람이 거기에 접속 */
-const LOBBY="augchess-7f3k-lobby-v1";
-let seeking=false,retryT=0;
-function waitUI(on){$("onlineBox").hidden=!on;$("btnCancel").hidden=!seeking}
-function dropPeer(){const p=peer;peer=null;if(p)p.destroy()}
-function retry(){
-  if(!seeking)return;
-  clearTimeout(retryT);const c=conn;conn=null;if(c)c.close();dropPeer();
-  if(online()){mode="local";paused=false;pending=null;queue=[];$("game").hidden=true;$("menu").hidden=false;$("phase").classList.remove("on")}
-  say("상대를 찾는 중…");retryT=setTimeout(match,800+Math.random()*1500);
-}
-function match(){
-  if(!seeking)return;
-  const host=new Peer(LOBBY);peer=host;
-  host.on("open",()=>{if(peer===host){myColor="w";say("상대를 기다리는 중… 이 창을 열어 두세요.")}});
-  host.on("connection",c=>{
-    if(peer!==host||conn){c.on("open",()=>c.close());return}
-    bindConn(c);
-    const t=setTimeout(()=>{if(conn===c&&!c.open)retry()},10000);
-    c.on("open",()=>{clearTimeout(t);seeking=false;host.disconnect()});
-  });
-  host.on("error",e=>{
-    if(peer!==host)return;
-    if(e.type!=="unavailable-id"){retry();return}
-    dropPeer();const p=new Peer();peer=p;
-    p.on("error",()=>{if(peer===p)retry()});
-    p.on("open",()=>{
-      if(peer!==p)return;
-      myColor="b";say("상대에게 연결 중…");
-      const c=p.connect(LOBBY,{serialization:"json",reliable:true});bindConn(c);
-      retryT=setTimeout(()=>{if(conn===c)retry()},8000);
-      c.on("data",()=>{clearTimeout(retryT);seeking=false});
-    });
-  });
-}
-function leave(msg){
-  seeking=false;clearTimeout(retryT);
-  const c=conn;conn=null;if(c)c.close();dropPeer();
-  if(online()){mode="local";paused=false;pending=null;queue=[];$("game").hidden=true;$("menu").hidden=false;$("phase").classList.remove("on");$("trolley").classList.remove("on")}
-  say(msg||"");waitUI(!!msg);
-}
-function seek(){
-  leave();
-  if(typeof Peer==="undefined"){say("연결 도구를 불러오지 못했어요. 인터넷을 확인하고 새로고침하세요.");waitUI(true);return}
-  seeking=true;waitUI(true);say("상대를 찾는 중…");match();
-}
-function bindConn(c){
-  conn=c;
-  c.on("open",()=>{
-    say("");mode="online";flipped=myColor==="b";$("menu").hidden=true;$("game").hidden=false;
-    if(myColor==="w")reset();
-    else{S=initState();hist=[];log=[];aiLog=[];picked=[];queue=[];pending=null;lost=null;last=null;sel=-1;moves=[];clocks={w:600,b:600};render();showPhase(PHASES[0],"w")}
-  });
-  c.on("data",d=>{if(conn===c)receive(d)});
-  const gone=()=>{if(conn!==c)return;if(seeking)retry();else leave("상대방과의 연결이 끊어졌어요. 다시 누르면 새 상대를 찾아요.")};
-  c.on("close",gone);c.on("error",gone);
-}
-$("mOnline").onclick=seek;
-$("gOnline").onclick=()=>{leave();$("game").hidden=true;$("menu").hidden=false;seek()};
-$("btnCancel").onclick=()=>leave();
-window.addEventListener?.("pagehide",()=>{if(peer)peer.destroy()});
-for(const id of["mLocal","mAI","gLocal","gAI","menuBtn"]){const f=$(id).onclick;$(id).onclick=()=>{if(online()||seeking)leave();f()}}
-</script>
-</body>
+      .sq.hint::after {
+        content: "";
+        position: absolute;
+        width: 30%;
+        height: 30%;
+        border-radius: 50%;
+        background: var(--hint);
+      }
+      .sq.hint.cap::after {
+        width: 92%;
+        height: 92%;
+        background: none;
+        border: 5px solid var(--hint);
+      }
+      .pc {
+        position: relative;
+        z-index: 1;
+        pointer-events: none;
+      }
+      .pc.w {
+        color: #fff;
+        text-shadow:
+          0 0 1px #000,
+          0 0 1px #000,
+          0 0 2px #000,
+          0 1px 1px #000;
+      }
+      .pc.b {
+        color: #161c1b;
+        text-shadow: 0 0 1px rgba(255, 255, 255, 0.5);
+      }
+      .co {
+        position: absolute;
+        font-size: calc(var(--bs) / 8 * 0.17);
+        font-family: system-ui, sans-serif;
+        z-index: 2;
+        pointer-events: none;
+        color: var(--fg);
+        opacity: 0.7;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .co.r {
+        top: 2px;
+        left: 3px;
+      }
+      .co.f {
+        bottom: 1px;
+        right: 3px;
+      }
+      #bar {
+        display: flex;
+        gap: 8px;
+        margin-top: 16px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      button.act {
+        background: var(--btn);
+        color: var(--btnfg);
+        border: 0;
+        border-radius: 6px;
+        padding: 10px 16px;
+        font: inherit;
+        font-size: 15px;
+        cursor: pointer;
+      }
+      button.act:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--sel);
+        outline-offset: 2px;
+      }
+      #promo {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        z-index: 5;
+        border-radius: 4px;
+      }
+      #promo.on {
+        display: flex;
+      }
+      #promo button {
+        width: calc(var(--bs) / 5);
+        height: calc(var(--bs) / 5);
+        font-size: calc(var(--bs) / 8 * 0.9);
+        border: 0;
+        border-radius: 6px;
+        background: var(--lt);
+        color: #161c1b;
+        cursor: pointer;
+      }
+      #game {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 20px;
+        width: 100%;
+        padding: 0 8px;
+      }
+      #main {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      #game[hidden],
+      #menu[hidden] {
+        display: none;
+      }
+      #menu {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: min(94vw, 440px);
+        margin-top: 6vh;
+      }
+      #menu h1 {
+        font-size: 34px;
+        margin: 0 0 6px;
+      }
+      #menu p {
+        margin: 0 0 24px;
+        color: var(--mut);
+      }
+      .mode {
+        width: 100%;
+        margin-bottom: 12px;
+        padding: 22px 20px;
+        text-align: left;
+        border: 2px solid var(--fg);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--fg);
+        font: inherit;
+        cursor: pointer;
+        display: block;
+      }
+      .mode b {
+        display: block;
+        font-size: 20px;
+        margin-bottom: 4px;
+      }
+      .mode span {
+        font-size: 14px;
+        color: var(--mut);
+      }
+      .mode:hover:not(:disabled) {
+        background: var(--btn);
+        color: var(--btnfg);
+      }
+      .mode:hover:not(:disabled) span {
+        color: inherit;
+        opacity: 0.8;
+      }
+      .mode:disabled {
+        opacity: 0.45;
+        border-style: dashed;
+        cursor: not-allowed;
+      }
+      #phase {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: #c6c6c6;
+        color: #000;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
+        overflow-y: auto;
+      }
+      #phase.on {
+        display: flex;
+      }
+      #phTitle {
+        text-shadow:
+          0 0 10px #fff,
+          0 0 4px #fff;
+        margin: 0;
+        font-size: clamp(40px, 12vw, 72px);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #000;
+      }
+      #phSub {
+        margin: -16px 0 0;
+        color: #222;
+        font-weight: 600;
+        text-shadow:
+          0 0 8px #fff,
+          0 0 3px #fff;
+        font-size: 15px;
+      }
+      #cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        width: min(94vw, 600px);
+      }
+      .card {
+        min-height: 150px;
+        border: 2px solid #000;
+        border-radius: 12px;
+        background: #fff;
+        color: #000;
+        font: inherit;
+        padding: 12px 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        text-align: center;
+      }
+      .card:hover,
+      .card:focus-visible {
+        background: #000;
+        color: #fff;
+      }
+      .card i {
+        font-style: normal;
+        font-size: clamp(34px, 10vw, 56px);
+        line-height: 1;
+      }
+      .card b {
+        font-size: clamp(14px, 3.6vw, 18px);
+      }
+      .card span {
+        font-size: clamp(11px, 3vw, 13px);
+        opacity: 0.6;
+        line-height: 1.3;
+        word-break: keep-all;
+      }
+
+      .sq.swp::after {
+        content: "";
+        position: absolute;
+        width: 76%;
+        height: 76%;
+        border-radius: 50%;
+        border: 4px dashed var(--sel);
+      }
+      #panel {
+        width: min(94vw, 300px);
+        height: min(94vw, 520px);
+        margin-top: 78px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #panel #hist {
+        width: 100%;
+        margin: 0;
+        max-height: none;
+        flex: 1;
+        min-height: 100px;
+        border: 1px solid var(--mut);
+        border-radius: 6px;
+        padding: 8px;
+      }
+      .clk {
+        font-size: 26px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        padding: 6px 12px;
+        border-radius: 6px;
+        border: 2px solid var(--fg);
+        text-align: center;
+      }
+      .clk.on {
+        background: var(--btn);
+        color: var(--btnfg);
+      }
+      .cs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-height: 34px;
+        align-content: flex-start;
+      }
+      .chip {
+        font: inherit;
+        font-size: 13px;
+        padding: 5px 9px;
+        border: 1.5px solid var(--fg);
+        border-radius: 14px;
+        background: transparent;
+        color: var(--fg);
+      }
+      .chip.used {
+        opacity: 0.4;
+        text-decoration: line-through;
+      }
+      button.chip {
+        cursor: pointer;
+      }
+      button.chip:hover {
+        background: var(--btn);
+        color: var(--btnfg);
+      }
+      .pc.tC {
+        filter: drop-shadow(0 0 0.03em #8fa3b5) drop-shadow(0 0 0.03em #8fa3b5);
+      }
+      .pc.tC::after,
+      .pc.tF::after {
+        content: "";
+        position: absolute;
+        width: 0.34em;
+        height: 0.34em;
+        right: 0;
+        bottom: 0;
+        background: center/contain no-repeat
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1h8v4q0 3-4 4-4-1-4-4z' fill='%238fa3b5' stroke='black'/%3E%3C/svg%3E");
+      }
+      .pc.tF::after {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 9V1l7 2.5L2 6' fill='%23d62828' stroke='black'/%3E%3C/svg%3E");
+      }
+
+      .card i .pc {
+        display: inline-block;
+      }
+      .card i .pc {
+        font-size: 1em;
+        line-height: 1;
+        opacity: 1;
+        font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Apple Symbols", serif;
+      }
+      .pc.tM svg {
+        display: block;
+        width: 1em;
+        height: 1em;
+        overflow: visible;
+        fill: currentColor;
+        stroke-width: 24;
+        paint-order: stroke;
+      }
+      .pc.w.tM svg {
+        stroke: #000;
+      }
+      .pc.b.tM svg {
+        stroke: rgba(255, 255, 255, 0.5);
+      }
+      .pc.tG {
+        opacity: 0.5;
+      }
+      .pc.tU svg {
+        display: block;
+        width: 1.05em;
+        height: 1.05em;
+        overflow: visible;
+        fill: currentColor;
+        stroke-width: 26;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        paint-order: stroke;
+      }
+      .pc.w.tU svg {
+        stroke: #000;
+      }
+      .pc.b.tU svg {
+        stroke: #dfe6e0;
+      }
+      .pc.tU svg .hn {
+        fill: #f2c200;
+        stroke: #7a5b00;
+      }
+      .pc.tU svg .wg {
+        paint-order: normal;
+      }
+      .pc.tU svg .fl {
+        fill: none;
+      }
+      .pc.tA svg,
+      .pc.tJ svg,
+      .pc.tI svg,
+      .pc.tL svg {
+        display: block;
+        width: 1em;
+        height: 1em;
+        stroke-width: 6;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        paint-order: stroke;
+      }
+      .pc.w.tA svg,
+      .pc.w.tJ svg,
+      .pc.w.tI svg,
+      .pc.w.tL svg {
+        fill: #fff;
+        stroke: #000;
+      }
+      .pc.b.tA svg,
+      .pc.b.tJ svg,
+      .pc.b.tI svg,
+      .pc.b.tL svg {
+        fill: #161c1b;
+        stroke: rgba(255, 255, 255, 0.7);
+      }
+      .pc.w.tJ .ln {
+        fill: #000;
+        stroke: none;
+      }
+      .pc.b.tJ .ln {
+        fill: #fff;
+        stroke: none;
+      }
+      #aiOptions[hidden] {
+        display: none;
+      }
+      #aiOptions {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+      }
+      .bd.ry {
+        left: 50%;
+        transform: translateX(-50%);
+        top: 0;
+      }
+      .bd.dg {
+        top: auto;
+        bottom: 2px;
+      }
+      .bd.wt {
+        right: 28%;
+      }
+      #chains {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: var(--bs);
+        height: var(--bs);
+        z-index: 4;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .bd.nc {
+        left: 2px;
+        top: 38%;
+        color: #c0262c;
+      }
+      @media (max-width: 760px) {
+        #main {
+          order: -1;
+        }
+        #panel {
+          height: auto;
+          margin-top: 0;
+        }
+        #panel #hist {
+          min-height: 90px;
+          max-height: 9em;
+        }
+      }
+      .sq.rc {
+        background-image: linear-gradient(rgba(110, 170, 255, 0.42), rgba(110, 170, 255, 0.42));
+      }
+      .sq.ri {
+        background-image: linear-gradient(rgba(255, 140, 190, 0.45), rgba(255, 140, 190, 0.45));
+      }
+      .sq.rc.ri {
+        background-image: linear-gradient(rgba(110, 170, 255, 0.42), rgba(110, 170, 255, 0.42)),
+          linear-gradient(rgba(255, 140, 190, 0.45), rgba(255, 140, 190, 0.45));
+      }
+      .bd {
+        position: absolute;
+        z-index: 3;
+        pointer-events: none;
+        line-height: 1;
+        font-weight: 700;
+        font-size: calc(var(--bs) / 8 * 0.24);
+      }
+      .bd.wt {
+        right: 3px;
+        bottom: 3px;
+        background: #c0262c;
+        color: #fff;
+        border-radius: 50%;
+        width: 1.3em;
+        height: 1.3em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: calc(var(--bs) / 8 * 0.2);
+      }
+      .bd.pr {
+        right: 3px;
+        top: 2px;
+        color: #e0a800;
+      }
+      .bd.dg {
+        left: 3px;
+        top: 2px;
+      }
+      #left {
+        width: min(94vw, 220px);
+        height: min(94vw, 520px);
+        margin-top: 78px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 14px;
+      }
+      #nextAug {
+        font-size: 15px;
+        font-weight: 600;
+        border: 2px solid var(--fg);
+        border-radius: 8px;
+        padding: 10px 12px;
+        line-height: 1.4;
+      }
+      .lb {
+        font-size: 13px;
+        color: var(--mut);
+        margin-bottom: 8px;
+      }
+      .mode.sm {
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        border-width: 2px;
+      }
+      .mode.sm b {
+        font-size: 15px;
+        margin: 0;
+      }
+      .mode.cur {
+        background: var(--btn);
+        color: var(--btnfg);
+      }
+      #wbar {
+        height: 14px;
+        border-radius: 7px;
+        background: #161c1b;
+        overflow: hidden;
+        border: 1px solid var(--fg);
+      }
+      #wfill {
+        display: block;
+        height: 100%;
+        background: #fff;
+        width: 50%;
+        transition: width 0.3s;
+      }
+      #wtxt {
+        display: flex;
+        justify-content: space-between;
+        font-size: 14px;
+        margin-top: 6px;
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 760px) {
+        #left {
+          height: auto;
+          margin-top: 0;
+          width: min(94vw, 520px);
+        }
+      }
+      #trolley {
+        position: fixed;
+        inset: 0;
+        z-index: 25;
+        background: #c6c6c6;
+        color: #000;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        padding: 20px;
+        overflow-y: auto;
+      }
+      #trolley.on {
+        display: flex;
+      }
+      #trTitle {
+        margin: 0;
+        font-size: clamp(28px, 8vw, 48px);
+        font-weight: 800;
+        text-align: center;
+      }
+      #trSub {
+        margin: -8px 0 0;
+        font-weight: 600;
+      }
+      #trBtns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        width: min(94vw, 560px);
+      }
+      .tr {
+        border: 2px solid #000;
+        border-radius: 12px;
+        background: #fff;
+        color: #000;
+        font: inherit;
+        padding: 16px 8px;
+        min-height: 200px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        cursor: pointer;
+      }
+      .tr:hover,
+      .tr:focus-visible {
+        outline: 4px solid #000;
+      }
+      .trp {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px;
+        font-size: 48px;
+        line-height: 1;
+      }
+      .trl {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      #hist {
+        width: var(--bs);
+        margin-top: 14px;
+        font-size: 14px;
+        color: var(--mut);
+        line-height: 1.6;
+        max-height: 5.2em;
+        overflow-y: auto;
+        font-variant-numeric: tabular-nums;
+      }
+      #onlineBox[hidden] {
+        display: none;
+      }
+      #onlineBox {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+        margin-bottom: 12px;
+      }
+      .onRow {
+        display: flex;
+        gap: 8px;
+      }
+      .onRow input {
+        flex: 1;
+        min-width: 0;
+        padding: 10px;
+        font: inherit;
+        border: 1.5px solid var(--fg);
+        border-radius: 6px;
+        background: var(--bg);
+        color: var(--fg);
+      }
+      #onMsg {
+        font-size: 13px;
+        color: var(--mut);
+      }
+      .pc svg {
+        display: block;
+        width: 1em;
+        height: 1em;
+        overflow: visible;
+        fill: currentColor;
+        stroke-width: 24;
+        stroke-linejoin: round;
+        paint-order: stroke;
+      }
+      .pc.w svg {
+        stroke: #000;
+      }
+      .pc.b svg {
+        stroke: rgba(255, 255, 255, 0.55);
+      }
+      .pc.tY svg .hn {
+        fill: #f2c200;
+        stroke: #7a5b00;
+      }
+      .pc.tA svg,
+      .pc.tJ svg,
+      .pc.tI svg,
+      .pc.tL svg {
+        width: 0.82em;
+        height: 0.82em;
+      }
+      #ask {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        background: rgba(0, 0, 0, 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #ask div {
+        background: var(--bg);
+        color: var(--fg);
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+        max-width: 90vw;
+      }
+      #ask button {
+        margin: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="menu">
+      <h1>체스</h1>
+      <p>대전 방식을 고르세요</p>
+      <button class="mode" id="mOnline"><b>다른 유저와</b><span>대기 중인 상대와 바로 대국</span></button>
+      <div id="onlineBox" hidden>
+        <div id="onMsg"></div>
+        <button class="act" id="btnCancel">취소</button>
+      </div>
+      <button class="mode" id="mLocal">
+        <b>한 기기로</b><span>한 기기에서 백과 흑을 번갈아 둡니다</span>
+      </button>
+      <button class="mode" id="mAI"><b>AI와</b><span>내가 백, AI가 흑</span></button>
+      <div id="aiOptions" hidden>
+        <button class="mode sm" onclick="start('ai',1)"><b>쉬움 (입문자)</b></button
+        ><button class="mode sm" onclick="start('ai',2)"><b>중간 (일반)</b></button
+        ><button class="mode sm" onclick="start('ai',3)"><b>어려움 (숙련자)</b></button
+        ><button class="mode sm" onclick="start('ai',4)"><b>불가능 (마스터)</b></button>
+      </div>
+    </div>
+    <div id="game" hidden>
+      <div id="left">
+        <div id="nextAug"></div>
+        <div id="modes">
+          <div class="lb">대전 방식을 고르세요</div>
+          <button class="mode sm" id="gOnline"><b>다른 유저와</b></button>
+          <button class="mode sm" id="gLocal"><b>한 기기로</b></button>
+          <button class="mode sm" id="gAI"><b>AI와</b></button>
+        </div>
+        <div id="winbox">
+          <div class="lb">승률 (기물 가치 기준 추정)</div>
+          <div id="wbar"><i id="wfill"></i></div>
+          <div id="wtxt"><span id="wW"></span><span id="wB"></span></div>
+        </div>
+      </div>
+      <div id="main">
+        <h1>체스</h1>
+        <div id="status"></div>
+        <div id="wrap">
+          <div id="board" role="grid" aria-label="체스판"></div>
+          <div id="promo"></div>
+        </div>
+        <div id="bar">
+          <button class="act" id="undo">무르기</button>
+          <button class="act" id="flip">판 뒤집기</button>
+          <button class="act" id="reset">새 게임</button>
+          <button class="act" id="menuBtn">메뉴</button>
+        </div>
+      </div>
+      <div id="panel">
+        <div class="clk" id="clkTop"></div>
+        <div class="cs" id="cTop"></div>
+        <div id="hist"></div>
+        <div class="cs" id="cBot"></div>
+        <div class="clk" id="clkBot"></div>
+      </div>
+    </div>
+    <div id="trolley">
+      <h2 id="trTitle">둘 중 하나를 살리세요!</h2>
+      <p id="trSub"></p>
+      <div id="trBtns"></div>
+    </div>
+    <div id="phase">
+      <h2 id="phTitle"></h2>
+      <p id="phSub">카드를 한 장 고르세요</p>
+      <div id="cards"></div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script>
+      const PIECE_ART = {};
+      PIECE_ART.K =
+        '<svg viewBox="0 -883.5 1000 1000" aria-hidden="true"><g transform="scale(1,-1)"><path d="M500 -34Q454 -34 417.0 -29.5Q380 -25 353 -18Q299 -3 299 24L313 227Q203 343 203 436Q203 499 235.5 536.0Q268 573 325 573Q391 573 439 525L435 591Q432 628 483 636V692H442V716H483V753H517V716H558V692H517V636Q568 628 565 591L561 525Q609 573 675 573Q732 573 764.5 536.0Q797 499 797 436Q797 343 687 227L701 24Q701 -3 647 -18Q620 -25 583.5 -29.5Q547 -34 500 -34ZM500 422Q515 462 528 483V578Q528 611 500 611Q472 611 472 578V483Q485 462 500 422ZM500 448Q498 457 494.5 469.0Q491 481 487 491V562Q487 570 489.0 577.5Q491 585 500 585Q509 585 511.0 577.5Q513 570 513 562V491Q509 481 505.5 469.0Q502 457 500 448ZM347 247Q422 262 479 262V294Q479 338 467.5 380.0Q456 422 435.0 456.0Q414 490 386.5 510.5Q359 531 327 531Q290 531 269.0 504.5Q248 478 248 431Q248 393 276.0 342.0Q304 291 347 247ZM653 247Q696 291 724.0 342.0Q752 393 752 431Q752 478 731.5 504.5Q711 531 673 531Q641 531 613.5 510.5Q586 490 565.0 456.0Q544 422 532.5 380.0Q521 338 521 294V262Q578 262 653 247ZM351 279Q279 363 279 422Q279 457 293.5 478.0Q308 499 337 499Q370 499 396.5 468.5Q423 438 438.5 391.5Q454 345 454 295V290Q436 290 410.5 287.0Q385 284 351 279ZM649 279Q615 284 589.5 287.0Q564 290 546 290V295Q546 345 561.5 391.5Q577 438 604.0 468.5Q631 499 663 499Q692 499 706.5 478.0Q721 457 721 422Q721 363 649 279ZM353 149Q363 153 386.5 157.0Q410 161 440.5 163.5Q471 166 500 166Q530 166 560.0 163.5Q590 161 613.5 157.0Q637 153 647 149L645 177Q613 185 577.0 189.5Q541 194 500 194Q460 194 423.5 189.5Q387 185 355 177ZM346 72Q399 90 500 90Q602 90 654 72L652 98Q624 106 582.0 112.0Q540 118 500 118Q460 118 418.0 112.0Q376 106 348 98Z"/></g></svg>';
+      PIECE_ART.Q =
+        '<svg viewBox="0 -883.5 1000 1000" aria-hidden="true"><g transform="scale(1,-1)"><path d="M500 -34Q454 -34 417.0 -29.5Q380 -25 353 -18Q299 -3 299 24L302 239L210 518Q207 517 202.5 516.5Q198 516 192 516Q164 516 144.5 535.5Q125 555 125 586Q125 614 145.0 633.0Q165 652 193 652Q222 652 241.5 632.5Q261 613 261 584Q261 568 253.0 551.5Q245 535 231 527L362 306L333 598H331Q305 598 284.5 618.0Q264 638 264 666Q264 694 283.5 714.5Q303 735 331 735Q359 735 379.5 715.5Q400 696 400 667Q400 645 388.5 628.0Q377 611 356 603L450 318L488 632Q465 636 448.5 654.5Q432 673 432 699Q432 728 452.0 747.5Q472 767 500 767Q528 767 548.0 747.5Q568 728 568 699Q568 673 551.5 654.5Q535 636 512 632L550 318L644 603Q623 611 611.5 628.0Q600 645 600 667Q600 696 620.5 715.5Q641 735 669 735Q698 735 717.0 714.5Q736 694 736 666Q736 638 715.5 618.0Q695 598 669 598H667L638 306L769 527Q756 535 747.5 551.5Q739 568 739 584Q739 613 758.5 632.5Q778 652 807 652Q836 652 855.5 633.0Q875 614 875 586Q875 555 855.5 535.5Q836 516 808 516Q802 516 797.5 516.5Q793 517 790 518L698 239L701 24Q701 -4 647 -19Q593 -34 500 -34ZM482 681Q493 681 500.0 688.5Q507 696 507 706Q507 717 500.0 724.0Q493 731 482 731Q472 731 464.5 724.0Q457 717 457 706Q457 696 464.5 688.5Q472 681 482 681ZM650 649Q661 649 668.0 656.5Q675 664 675 674Q675 685 668.0 692.0Q661 699 650 699Q640 699 632.5 692.0Q625 685 625 674Q625 664 632.5 656.5Q640 649 650 649ZM315 649Q326 649 333.0 656.5Q340 664 340 674Q340 685 333.0 692.0Q326 699 315 699Q305 699 297.5 692.0Q290 685 290 674Q290 664 297.5 656.5Q305 649 315 649ZM789 568Q800 568 807.0 575.5Q814 583 814 593Q814 604 807.0 611.0Q800 618 789 618Q779 618 771.5 611.0Q764 604 764 593Q764 583 771.5 575.5Q779 568 789 568ZM175 568Q186 568 193.0 575.5Q200 583 200 593Q200 604 193.0 611.0Q186 618 175 618Q165 618 157.5 611.0Q150 604 150 593Q150 583 157.5 575.5Q165 568 175 568ZM334 174Q397 194 500 194Q544 194 590.0 189.5Q636 185 667 174V192Q655 197 625.5 201.5Q596 206 561.5 209.0Q527 212 500 212Q472 212 437.5 209.0Q403 206 374.5 201.5Q346 197 334 192ZM333 114Q396 134 500 134Q542 134 589.0 129.0Q636 124 668 114V132Q657 137 627.5 141.5Q598 146 563.0 149.0Q528 152 500 152Q473 152 438.5 149.0Q404 146 374.5 141.5Q345 137 333 132ZM332 56Q359 65 405.0 69.5Q451 74 500 74Q548 74 595.5 69.5Q643 65 669 56V72Q657 77 628.0 81.5Q599 86 564.0 89.0Q529 92 500 92Q472 92 437.5 89.0Q403 86 373.5 81.5Q344 77 332 72Z"/></g></svg>';
+      PIECE_ART.R =
+        '<svg viewBox="0 -883.5 1000 1000" aria-hidden="true"><g transform="scale(1,-1)"><path d="M176 0V91H236V159H278L316 227V531L278 599H236V719H360V690H420V715H581V690H641V719H765V599H722L685 531V227L722 159H765V91H825V0ZM266 622H735V643H266ZM326 564H675L687 585H314ZM311 169H690L678 190H323ZM266 101H735V122H266ZM206 33H795V54H206Z"/></g></svg>';
+      PIECE_ART.B =
+        '<svg viewBox="0 -883.5 1000 1000" aria-hidden="true"><g transform="scale(1,-1)"><path d="M153 -49V48Q169 62 198.0 71.5Q227 81 262 81H406Q429 81 441.0 84.5Q453 88 453 104Q338 111 338 153Q338 159 341 165L376 255Q341 277 320.5 318.5Q300 360 300 407Q300 472 346.0 531.5Q392 591 472 636Q444 652 444 685Q444 708 460.5 724.5Q477 741 500 741Q523 741 539.5 724.5Q556 708 556 685Q556 652 528 636Q608 591 654.0 531.5Q700 472 700 407Q700 360 679.5 318.5Q659 277 624 255L659 165Q662 159 662 153Q662 111 547 104Q547 88 559.0 84.5Q571 81 594 81H738Q773 81 802.0 71.5Q831 62 847 48V-49H822Q815 -6 746 -6H559Q515 -6 500 21Q485 -6 441 -6H254Q185 -6 178 -49ZM483 292H517V470H597V502H517V582H483V502H403V470H483ZM403 193Q432 203 500 203Q568 203 597 193L582 230Q560 226 540.5 224.0Q521 222 500 222Q479 222 459.5 224.0Q440 226 418 230ZM500 136Q528 136 547.5 137.5Q567 139 580 141Q606 146 606 153Q606 160 578 166Q564 169 544.5 170.0Q525 171 500 171Q475 171 455.5 170.0Q436 169 422 166Q394 160 394 153Q394 146 420 141Q433 139 452.5 137.5Q472 136 500 136Z"/></g></svg>';
+      PIECE_ART.N =
+        '<svg viewBox="0 -883.5 1000 1000" aria-hidden="true"><g transform="scale(1,-1)"><path d="M336 0Q336 49 348.0 90.0Q360 131 375 152Q383 163 399.5 181.5Q416 200 443 227Q475 259 488.5 279.5Q502 300 502 321Q502 331 500 339H496Q495 331 481.5 316.0Q468 301 448 295Q438 292 421.5 289.5Q405 287 382 285Q370 277 356.5 263.0Q343 249 328 229Q298 190 274 190Q248 190 231.5 196.0Q215 202 205 218L160 289Q167 302 174.5 322.0Q182 342 191 367Q200 393 209.5 411.5Q219 430 227 440Q244 462 256 505Q264 534 271.5 552.5Q279 571 293.0 585.0Q307 599 335 614Q344 643 344 675Q344 691 342.0 706.5Q340 722 336 738H360Q413 718 424 668H430Q434 677 436.0 698.0Q438 719 438 733Q438 742 437.5 751.0Q437 760 436 767H471Q501 751 519.0 718.0Q537 685 537 647Q599 630 654.5 584.0Q710 538 751.5 467.0Q793 396 812 304Q826 235 833.0 161.5Q840 88 840 9V0ZM706 67H772Q772 145 763.5 219.0Q755 293 737.0 355.0Q719 417 689 459Q667 491 644.0 515.0Q621 539 597 554L588 548Q630 513 657.5 470.5Q685 428 699.0 364.0Q713 300 713 198Q713 161 711.5 128.0Q710 95 706 67ZM358 494Q371 494 383 504Q395 514 408 514L416 513V522L388 530Q382 532 375.5 533.0Q369 534 363 534Q347 534 336.5 528.0Q326 522 326 511V504L327 500Q335 494 358 494ZM258 279Q261 293 272.0 311.5Q283 330 303 344L299 349Q271 348 253.5 334.5Q236 321 231 301Q235 293 243.5 286.5Q252 280 258 279Z"/></g></svg>';
+      PIECE_ART.P =
+        '<svg viewBox="0 -883.5 1000 1000" aria-hidden="true"><g transform="scale(1,-1)"><path d="M186 0V37Q186 115 210.5 180.5Q235 246 280.0 293.0Q325 340 386 360Q318 404 318 473Q318 526 351.0 565.0Q384 604 445 623Q424 631 411.5 648.0Q399 665 399 688Q399 719 426.5 737.0Q454 755 500 755Q546 755 573.5 737.0Q601 719 601 688Q601 665 588.0 647.5Q575 630 555 623Q615 604 648.5 565.0Q682 526 682 473Q682 404 614 360Q676 340 721.0 293.0Q766 246 790.0 180.5Q814 115 814 37V0ZM445 644Q432 654 432 684Q432 715 461 733Q450 733 435.0 718.5Q420 704 420 683Q420 669 428.0 657.5Q436 646 445 644ZM406 396Q393 415 386.5 433.0Q380 451 380 479Q380 548 439 585Q422 584 402.0 569.5Q382 555 368.5 531.0Q355 507 355 478Q355 450 371.0 426.5Q387 403 406 396ZM238 62H272V76Q275 161 300.5 213.5Q326 266 370 298Q309 278 273.5 220.0Q238 162 238 86Z"/></g></svg>';
+      PIECE_ART.G =
+        '<svg viewBox="0 -883.5 1000 1000" aria-hidden="true"><g transform="scale(1,-1)"><path d="M186 0V37Q186 115 210.5 180.5Q235 246 280.0 293.0Q325 340 386 360Q318 404 318 473Q318 526 351.0 565.0Q384 604 445 623Q424 631 411.5 648.0Q399 665 399 688Q399 719 426.5 737.0Q454 755 500 755Q546 755 573.5 737.0Q601 719 601 688Q601 665 588.0 647.5Q575 630 555 623Q615 604 648.5 565.0Q682 526 682 473Q682 404 614 360Q676 340 721.0 293.0Q766 246 790.0 180.5Q814 115 814 37V0ZM445 644Q432 654 432 684Q432 715 461 733Q450 733 435.0 718.5Q420 704 420 683Q420 669 428.0 657.5Q436 646 445 644ZM406 396Q393 415 386.5 433.0Q380 451 380 479Q380 548 439 585Q422 584 402.0 569.5Q382 555 368.5 531.0Q355 507 355 478Q355 450 371.0 426.5Q387 403 406 396ZM238 62H272V76Q275 161 300.5 213.5Q326 266 370 298Q309 278 273.5 220.0Q238 162 238 86Z"/></g></svg>';
+      PIECE_ART.F =
+        '<svg viewBox="0 -883.5 1000 1000" aria-hidden="true"><g transform="scale(1,-1)"><path d="M186 0V37Q186 115 210.5 180.5Q235 246 280.0 293.0Q325 340 386 360Q318 404 318 473Q318 526 351.0 565.0Q384 604 445 623Q424 631 411.5 648.0Q399 665 399 688Q399 719 426.5 737.0Q454 755 500 755Q546 755 573.5 737.0Q601 719 601 688Q601 665 588.0 647.5Q575 630 555 623Q615 604 648.5 565.0Q682 526 682 473Q682 404 614 360Q676 340 721.0 293.0Q766 246 790.0 180.5Q814 115 814 37V0ZM445 644Q432 654 432 684Q432 715 461 733Q450 733 435.0 718.5Q420 704 420 683Q420 669 428.0 657.5Q436 646 445 644ZM406 396Q393 415 386.5 433.0Q380 451 380 479Q380 548 439 585Q422 584 402.0 569.5Q382 555 368.5 531.0Q355 507 355 478Q355 450 371.0 426.5Q387 403 406 396ZM238 62H272V76Q275 161 300.5 213.5Q326 266 370 298Q309 278 273.5 220.0Q238 162 238 86Z"/></g></svg>';
+      PIECE_ART.H =
+        '<svg viewBox="0 -883.5 1000 1000" aria-hidden="true"><g transform="scale(1,-1)"><path d="M186 0V37Q186 115 210.5 180.5Q235 246 280.0 293.0Q325 340 386 360Q318 404 318 473Q318 526 351.0 565.0Q384 604 445 623Q424 631 411.5 648.0Q399 665 399 688Q399 719 426.5 737.0Q454 755 500 755Q546 755 573.5 737.0Q601 719 601 688Q601 665 588.0 647.5Q575 630 555 623Q615 604 648.5 565.0Q682 526 682 473Q682 404 614 360Q676 340 721.0 293.0Q766 246 790.0 180.5Q814 115 814 37V0ZM445 644Q432 654 432 684Q432 715 461 733Q450 733 435.0 718.5Q420 704 420 683Q420 669 428.0 657.5Q436 646 445 644ZM406 396Q393 415 386.5 433.0Q380 451 380 479Q380 548 439 585Q422 584 402.0 569.5Q382 555 368.5 531.0Q355 507 355 478Q355 450 371.0 426.5Q387 403 406 396ZM238 62H272V76Q275 161 300.5 213.5Q326 266 370 298Q309 278 273.5 220.0Q238 162 238 86Z"/></g></svg>';
+      PIECE_ART.C =
+        '<svg viewBox="0 -883.5 1000 1000" aria-hidden="true"><g transform="scale(1,-1)"><path d="M186 0V37Q186 115 210.5 180.5Q235 246 280.0 293.0Q325 340 386 360Q318 404 318 473Q318 526 351.0 565.0Q384 604 445 623Q424 631 411.5 648.0Q399 665 399 688Q399 719 426.5 737.0Q454 755 500 755Q546 755 573.5 737.0Q601 719 601 688Q601 665 588.0 647.5Q575 630 555 623Q615 604 648.5 565.0Q682 526 682 473Q682 404 614 360Q676 340 721.0 293.0Q766 246 790.0 180.5Q814 115 814 37V0ZM445 644Q432 654 432 684Q432 715 461 733Q450 733 435.0 718.5Q420 704 420 683Q420 669 428.0 657.5Q436 646 445 644ZM406 396Q393 415 386.5 433.0Q380 451 380 479Q380 548 439 585Q422 584 402.0 569.5Q382 555 368.5 531.0Q355 507 355 478Q355 450 371.0 426.5Q387 403 406 396ZM238 62H272V76Q275 161 300.5 213.5Q326 266 370 298Q309 278 273.5 220.0Q238 162 238 86Z"/></g></svg>';
+      PIECE_ART.Y =
+        '<svg viewBox="0 -883.5 1000 1000" aria-hidden="true"><g transform="scale(1,-1)"><path d="M336 0Q336 49 348.0 90.0Q360 131 375 152Q383 163 399.5 181.5Q416 200 443 227Q475 259 488.5 279.5Q502 300 502 321Q502 331 500 339H496Q495 331 481.5 316.0Q468 301 448 295Q438 292 421.5 289.5Q405 287 382 285Q370 277 356.5 263.0Q343 249 328 229Q298 190 274 190Q248 190 231.5 196.0Q215 202 205 218L160 289Q167 302 174.5 322.0Q182 342 191 367Q200 393 209.5 411.5Q219 430 227 440Q244 462 256 505Q264 534 271.5 552.5Q279 571 293.0 585.0Q307 599 335 614Q344 643 344 675Q344 691 342.0 706.5Q340 722 336 738H360Q413 718 424 668H430Q434 677 436.0 698.0Q438 719 438 733Q438 742 437.5 751.0Q437 760 436 767H471Q501 751 519.0 718.0Q537 685 537 647Q599 630 654.5 584.0Q710 538 751.5 467.0Q793 396 812 304Q826 235 833.0 161.5Q840 88 840 9V0ZM706 67H772Q772 145 763.5 219.0Q755 293 737.0 355.0Q719 417 689 459Q667 491 644.0 515.0Q621 539 597 554L588 548Q630 513 657.5 470.5Q685 428 699.0 364.0Q713 300 713 198Q713 161 711.5 128.0Q710 95 706 67ZM358 494Q371 494 383 504Q395 514 408 514L416 513V522L388 530Q382 532 375.5 533.0Q369 534 363 534Q347 534 336.5 528.0Q326 522 326 511V504L327 500Q335 494 358 494ZM258 279Q261 293 272.0 311.5Q283 330 303 344L299 349Q271 348 253.5 334.5Q236 321 231 301Q235 293 243.5 286.5Q252 280 258 279Z"/><path class="hn" d="M290 590L375 645L110 880Z"/></g></svg>';
+      PIECE_ART.M =
+        '<svg viewBox="0 -883.5 1000 1000" aria-hidden="true"><g transform="scale(1,-1)"><path d="M336 0Q336 49 348.0 90.0Q360 131 375 152Q383 163 399.5 181.5Q416 200 443 227Q475 259 488.5 279.5Q502 300 502 321Q502 331 500 339H496Q495 331 481.5 316.0Q468 301 448 295Q438 292 421.5 289.5Q405 287 382 285Q370 277 356.5 263.0Q343 249 328 229Q298 190 274 190Q248 190 231.5 196.0Q215 202 205 218L160 289Q167 302 174.5 322.0Q182 342 191 367Q200 393 209.5 411.5Q219 430 227 440Q244 462 256 505Q264 534 271.5 552.5Q279 571 293.0 585.0Q307 599 335 614Q344 643 344 675Q344 691 342.0 706.5Q340 722 336 738H360Q413 718 424 668H430Q434 677 436.0 698.0Q438 719 438 733Q438 742 437.5 751.0Q437 760 436 767H471Q501 751 519.0 718.0Q537 685 537 647Q599 630 654.5 584.0Q710 538 751.5 467.0Q793 396 812 304Q826 235 833.0 161.5Q840 88 840 9V0ZM706 67H772Q772 145 763.5 219.0Q755 293 737.0 355.0Q719 417 689 459Q667 491 644.0 515.0Q621 539 597 554L588 548Q630 513 657.5 470.5Q685 428 699.0 364.0Q713 300 713 198Q713 161 711.5 128.0Q710 95 706 67ZM358 494Q371 494 383 504Q395 514 408 514L416 513V522L388 530Q382 532 375.5 533.0Q369 534 363 534Q347 534 336.5 528.0Q326 522 326 511V504L327 500Q335 494 358 494ZM258 279Q261 293 272.0 311.5Q283 330 303 344L299 349Q271 348 253.5 334.5Q236 321 231 301Q235 293 243.5 286.5Q252 280 258 279Z"/><ellipse cx="365" cy="515" rx="40" ry="21" style="fill:#e11;stroke:none"/></g></svg>';
+      PIECE_ART.U =
+        '<svg viewBox="80 -925 960 960" aria-hidden="true"><g transform="scale(1,-1)"><path d="M336 0Q336 49 348.0 90.0Q360 131 375 152Q383 163 399.5 181.5Q416 200 443 227Q475 259 488.5 279.5Q502 300 502 321Q502 331 500 339H496Q495 331 481.5 316.0Q468 301 448 295Q438 292 421.5 289.5Q405 287 382 285Q370 277 356.5 263.0Q343 249 328 229Q298 190 274 190Q248 190 231.5 196.0Q215 202 205 218L160 289Q167 302 174.5 322.0Q182 342 191 367Q200 393 209.5 411.5Q219 430 227 440Q244 462 256 505Q264 534 271.5 552.5Q279 571 293.0 585.0Q307 599 335 614Q344 643 344 675Q344 691 342.0 706.5Q340 722 336 738H360Q413 718 424 668H430Q434 677 436.0 698.0Q438 719 438 733Q438 742 437.5 751.0Q437 760 436 767H471Q501 751 519.0 718.0Q537 685 537 647Q599 630 654.5 584.0Q710 538 751.5 467.0Q793 396 812 304Q826 235 833.0 161.5Q840 88 840 9V0ZM706 67H772Q772 145 763.5 219.0Q755 293 737.0 355.0Q719 417 689 459Q667 491 644.0 515.0Q621 539 597 554L588 548Q630 513 657.5 470.5Q685 428 699.0 364.0Q713 300 713 198Q713 161 711.5 128.0Q710 95 706 67ZM358 494Q371 494 383 504Q395 514 408 514L416 513V522L388 530Q382 532 375.5 533.0Q369 534 363 534Q347 534 336.5 528.0Q326 522 326 511V504L327 500Q335 494 358 494ZM258 279Q261 293 272.0 311.5Q283 330 303 344L299 349Q271 348 253.5 334.5Q236 321 231 301Q235 293 243.5 286.5Q252 280 258 279Z"/><path class="hn" d="M290 590L375 645L110 880Z"/><path class="wg" d="M450 250C500 540 700 790 1010 860Q1000 735 890 695Q975 650 945 565Q880 535 825 545Q900 485 860 405Q800 385 745 400Q800 320 735 260Q600 170 450 250Z"/><path class="fl" d="M540 320Q690 560 890 695M570 290Q690 440 825 545M590 265Q680 320 745 400"/></g></svg>';
+      PIECE_ART.A =
+        '<svg viewBox="0 0 100 100"><path d="M35 25C35 10 65 10 65 25C65 40 85 55 65 85H35C15 55 35 40 35 25Z"/></svg>';
+      PIECE_ART.J =
+        '<svg viewBox="0 0 100 100"><path d="M27 52C22 38 6 40 8 22C24 20 36 28 40 40C40 26 43 16 50 9C57 16 60 26 60 40C64 28 76 20 92 22C94 40 78 38 73 52Z"/><path style="fill:#d62f3a" d="M40 46C40 26 43 16 50 9C57 16 60 26 60 46Z"/><g style="fill:#f2c200"><circle cx="9" cy="23" r="7"/><circle cx="50" cy="9" r="7"/><circle cx="91" cy="23" r="7"/></g><circle cx="50" cy="65" r="20"/><path style="fill:#d62f3a" d="M22 80L31 97L41 86L50 98L59 86L69 97L78 80Q50 96 22 80Z"/><g class="ln"><circle cx="42" cy="59" r="3.5"/><circle cx="58" cy="59" r="3.5"/><path d="M38 70Q50 84 62 70Q50 76 38 70Z"/></g><circle cx="50" cy="66" r="4.5" style="fill:#d62f3a;stroke:none"/></svg>';
+      PIECE_ART.I =
+        '<svg viewBox="0 0 100 100"><path d="M20 40H31C31 66 69 66 69 40H80C80 62 68 73 55 75V83H73V95H27V83H45V75C32 73 20 62 20 40Z"/><rect x="34" y="5" width="32" height="51" rx="16"/><path style="fill:#e0a800" d="M34 26H66V37H34Z"/></svg>';
+      PIECE_ART.L =
+        '<svg viewBox="0 0 100 100"><path d="M30 85C10 35 45 15 50 40C55 15 90 35 70 85C60 95 40 95 30 85Z"/><path d="M50 40V90" stroke-width="6"/></svg>';
+      const KNIGHT_OFFSETS = [
+        [-2, -1],
+        [-2, 1],
+        [-1, -2],
+        [-1, 2],
+        [1, -2],
+        [1, 2],
+        [2, -1],
+        [2, 1],
+      ];
+      const KING_OFFSETS = [
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, -1],
+        [0, 1],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+      ];
+      const DIAG = [
+          [-1, -1],
+          [-1, 1],
+          [1, -1],
+          [1, 1],
+        ],
+        ORTH = [
+          [-1, 0],
+          [1, 0],
+          [0, -1],
+          [0, 1],
+        ];
+      const opponentOf = (c) => (c === "w" ? "b" : "w");
+      const squareName = (i) => "abcdefgh"[i & 7] + (8 - (i >> 3));
+      /* 상태: c 캐슬링 권리, nc 첫 1수 잡기 불가, soc 사회주의, kn 승마, adv 전진부대, wit 마녀사냥, prot 가호, dodge 회피, roy 원래 퀸 위치, rule 패배 조건 */
+      function initState() {
+        const b = Array(64).fill(null),
+          back = "RNBQKBNR";
+        for (let f = 0; f < 8; f++) {
+          b[f] = "b" + back[f];
+          b[8 + f] = "bP";
+          b[48 + f] = "wP";
+          b[56 + f] = "w" + back[f];
+        }
+        return {
+          b,
+          turn: "w",
+          c: {
+            wK: 1,
+            wQ: 1,
+            bK: 1,
+            bQ: 1,
+          },
+          ep: -1,
+          hand: {
+            w: [],
+            b: [],
+          },
+          nc: {
+            w: [],
+            b: [],
+          },
+          soc: null,
+          kn: {
+            w: 0,
+            b: 0,
+          },
+          adv: {
+            w: 0,
+            b: 0,
+          },
+          wit: [],
+          prot: [],
+          dodge: [],
+          ply: 0,
+          roy: {
+            w: 59,
+            b: 3,
+          },
+          rule: {},
+          fast: {},
+          rel: {},
+          nopro: {},
+        };
+      }
+      function attacked(b, sq, by) {
+        const r = sq >> 3,
+          f = sq & 7,
+          at = (rr, ff) => (rr >= 0 && rr < 8 && ff >= 0 && ff < 8 ? b[rr * 8 + ff] : null);
+        const pr = by === "w" ? r + 1 : r - 1;
+        for (const df of [-1, 1]) {
+          const q = at(pr, f + df);
+          if (q === by + "P" || q === by + "H" || q === by + "C" || q === by + "G" || q === by + "F")
+            return true;
+        }
+        for (const df of [-1, 0, 1]) if (at(pr, f + df) === by + "L") return true;
+        for (const [dr, df] of KNIGHT_OFFSETS) {
+          const q = at(r + dr, f + df);
+          if (q === by + "N" || q === by + "U" || q === by + "M" || q === by + "Y") return true;
+        }
+        for (const [dr, df] of KING_OFFSETS) {
+          if (at(r + dr * 2, f + df * 2) === by + "A") return true;
+        }
+        for (const [dr, df] of KING_OFFSETS) {
+          const q = at(r + dr, f + df);
+          if (q === by + "K" || q === by + "I") return true;
+        }
+        for (const [dr, df] of ORTH)
+          for (let k = 1; ; k++) {
+            const p = at(r + dr * k, f + df * k);
+            if (p === null && (r + dr * k < 0 || r + dr * k > 7 || f + df * k < 0 || f + df * k > 7)) break;
+            if (p) {
+              if (p === by + "G") continue;
+              if (p[0] === by && (p[1] === "R" || p[1] === "Q" || p[1] === "J")) return true;
+              break;
+            }
+          }
+        for (const [dr, df] of DIAG)
+          for (let k = 1; ; k++) {
+            const p = at(r + dr * k, f + df * k);
+            if (p === null && (r + dr * k < 0 || r + dr * k > 7 || f + df * k < 0 || f + df * k > 7)) break;
+            if (p) {
+              if (p === by + "G") continue;
+              if (p[0] === by && (p[1] === "B" || p[1] === "Q" || p[1] === "J")) return true;
+              break;
+            }
+          }
+        return false;
+      }
+      function london(c) {
+        for (const [a, z] of [
+          [51, 35],
+          [52, 44],
+          [50, 42],
+          [58, 37],
+          [61, 43],
+          [62, 45],
+          [57, 51],
+        ]) {
+          const x = c === "w" ? a : a ^ 56,
+            y = c === "w" ? z : z ^ 56;
+          if (game.b[x] && !game.b[y]) {
+            game.b[y] = game.b[x];
+            game.b[x] = null;
+          }
+        }
+      }
+      const dist = (a, b) => Math.max(Math.abs((a >> 3) - (b >> 3)), Math.abs((a & 7) - (b & 7)));
+      const enPassantTargets = (s, i) => {
+        const b = s.b,
+          c = b[i][0],
+          d = c === "w" ? -8 : 8,
+          o = [];
+        if (!"PHCGF".includes(b[i][1])) return o;
+        for (const df of [-1, 1]) {
+          const k = i + df,
+            f = (i & 7) + df,
+            to = k + d;
+          if (f >= 0 && f < 8 && to >= 0 && to < 64 && b[k] && b[k][0] !== c && b[k][1] !== "J" && !b[to])
+            o.push({
+              from: i,
+              to,
+              fl: "ap",
+              vic: k,
+            });
+        }
+        return o;
+      };
+      function movesFrom(state, i) {
+        const c = state.b[i][0];
+        let o = baseMovesFrom(state, i);
+        if (!state.nc[c].includes(i)) {
+          if (state.passant === c) o = o.concat(enPassantTargets(state, i));
+          if (state.grief === c)
+            for (let x = 0; x < 64; x++) {
+              const q = state.b[x];
+              if (x === i || !q || q[0] !== c || q[1] === "K" || (state.rule[c] && state.roy[c] === x))
+                continue;
+              const b2 = state.b.slice();
+              b2[x] = opponentOf(c) + q[1];
+              o = o.concat(
+                baseMovesFrom(
+                  {
+                    ...state,
+                    b: b2,
+                  },
+                  i,
+                ).filter((move) => move.to === x && move.via == null),
+              );
+            }
+        }
+        const ties = state.bind || [];
+        return ties.length
+          ? o.filter((move) =>
+              ties.every((t) => {
+                const at = (x) => (x === move.from ? move.to : x === move.via ? move.from : x);
+                return (
+                  (t.a !== move.from && t.b !== move.from && t.a !== move.via && t.b !== move.via) ||
+                  move.to === t.a ||
+                  move.to === t.b ||
+                  dist(at(t.a), at(t.b)) <= 3
+                );
+              }),
+            )
+          : o;
+      }
+      function baseMovesFrom(state, i) {
+        const board = state.b,
+          piece = board[i];
+        let out = rawMovesFrom(state, i);
+        const red = state.soc === piece[0];
+        if (
+          (!red && piece[1] !== "K" && piece[1] !== "C" && inCmd(state, i)) ||
+          (piece[1] === "K" && state.kn && state.kn[piece[0]])
+        )
+          for (const [dr, df] of KNIGHT_OFFSETS) {
+            const rr = (i >> 3) + dr,
+              ff = (i & 7) + df;
+            if (rr < 0 || rr > 7 || ff < 0 || ff > 7) continue;
+            const y = rr * 8 + ff,
+              tg = board[y];
+            if (tg && tg[0] === piece[0]) continue;
+            if (!out.some((move) => move.to === y && !move.fl))
+              out.push({
+                from: i,
+                to: y,
+              });
+          }
+        if (piece[1] === "U" && !red && !noSwap)
+          for (let x = 0; x < 64; x++) {
+            const q = board[x];
+            if (!q || x === i || q[0] !== piece[0] || q[1] === "K") continue;
+            for (const [dr, df] of KNIGHT_OFFSETS) {
+              const rr = (x >> 3) + dr,
+                ff = (x & 7) + df;
+              if (rr < 0 || rr > 7 || ff < 0 || ff > 7) continue;
+              const y = rr * 8 + ff,
+                tg = board[y];
+              if (y === i || (tg && tg[0] === piece[0])) continue;
+              out.push({
+                from: i,
+                to: y,
+                fl: "uni",
+                via: x,
+              });
+            }
+          }
+        return out.filter((move) => {
+          const tg = board[move.to];
+          if (move.fl === "ep") return !state.nc[piece[0]].includes(i);
+          if (!tg) return true;
+          if (state.nc[piece[0]].includes(i)) return false;
+          if (
+            piece[1] === "J" &&
+            tg[1] !== "K" &&
+            !(
+              state.rule[opponentOf(piece[0])] &&
+              (tg[1] === "Q" || move.to === state.roy[opponentOf(piece[0])])
+            )
+          )
+            return false;
+          if (tg[1] === "J" && piece[1] !== "K") return false;
+          return true;
+        });
+      }
+      /* ====== 기물 행마 ====== */
+      function rawMovesFrom(state, i) {
+        const board = state.b,
+          piece = board[i],
+          color = piece[0],
+          t = state.soc === color && piece[1] !== "K" ? "P" : piece[1],
+          rowItem = i >> 3,
+          file = i & 7,
+          out = [];
+        const add = (to, fl) =>
+          out.push({
+            from: i,
+            to,
+            fl,
+          });
+        const on = (rr, ff) => rr >= 0 && rr < 8 && ff >= 0 && ff < 8;
+        if ("PHCGF".includes(t)) {
+          if (!state.soc || state.soc !== color) {
+            if (board.some((q, k) => q === color + "F" && k >> 3 === rowItem))
+              for (const df of [-1, 1])
+                if (on(rowItem, file + df) && (!board[i + df] || board[i + df][0] !== color)) add(i + df);
+          }
+          const d = color === "w" ? -1 : 1,
+            st = color === "w" ? 6 : 1,
+            one = (rowItem + d) * 8 + file;
+          if (on(rowItem + d, file) && !board[one]) add(one);
+          if (rowItem === st) {
+            const two = one + d * 8;
+            const adv = state.adv && state.adv[color],
+              eat =
+                adv &&
+                board[one] &&
+                board[one][0] !== color &&
+                board[one][1] !== "J" &&
+                !(state.nc && state.nc[color].includes(i));
+            if (board[two] ? adv && board[two][0] !== color : !board[one] || eat) add(two, "dbl");
+          }
+          for (const df of [-1, 1]) {
+            if (!on(rowItem + d, file + df)) continue;
+            const to = (rowItem + d) * 8 + file + df;
+            if (board[to] && board[to][0] !== color) add(to);
+            else if (to === state.ep) add(to, "ep");
+          }
+        } else if (t === "L") {
+          const d = color === "w" ? -1 : 1;
+          for (const df of [-1, 0, 1]) {
+            if (!on(rowItem + d, file + df)) continue;
+            const to = (rowItem + d) * 8 + file + df;
+            if (!board[to] || board[to][0] !== color) add(to);
+          }
+        } else if (t === "A") {
+          for (const [dr, df] of KING_OFFSETS) {
+            if (!on(rowItem + dr * 2, file + df * 2)) continue;
+            const to = (rowItem + dr * 2) * 8 + file + df * 2;
+            if (!board[to] || board[to][0] !== color) add(to);
+          }
+        } else if (t === "Y" || t === "N" || t === "K" || t === "U" || t === "M" || t === "I") {
+          for (const [dr, df] of t === "K" || t === "I" ? KING_OFFSETS : KNIGHT_OFFSETS) {
+            if (!on(rowItem + dr, file + df)) continue;
+            const to = (rowItem + dr) * 8 + file + df;
+            if (!board[to] || board[to][0] !== color) add(to);
+          }
+          if (t === "Y")
+            for (let x = 0; x < 64; x++) if (!board[x] && !out.some((move) => move.to === x)) add(x);
+          if (t === "K") {
+            const row = color === "w" ? 7 : 0,
+              e = row * 8 + 4,
+              o = opponentOf(color);
+            if (i === e && !attacked(board, e, o)) {
+              if (
+                state.c[color + "K"] &&
+                !board[e + 1] &&
+                !board[e + 2] &&
+                board[e + 3] === color + "R" &&
+                !attacked(board, e + 1, o) &&
+                !attacked(board, e + 2, o)
+              )
+                add(e + 2, "cs");
+              if (
+                state.c[color + "Q"] &&
+                !board[e - 1] &&
+                !board[e - 2] &&
+                !board[e - 3] &&
+                board[e - 4] === color + "R" &&
+                !attacked(board, e - 1, o) &&
+                !attacked(board, e - 2, o)
+              )
+                add(e - 2, "cl");
+            }
+          }
+        } else {
+          const dirs = t === "B" ? DIAG : t === "R" ? ORTH : DIAG.concat(ORTH);
+          for (const [dr, df] of dirs)
+            for (let k = 1; on(rowItem + dr * k, file + df * k); k++) {
+              const to = (rowItem + dr * k) * 8 + file + df * k;
+              if (!board[to]) add(to);
+              else if (board[to] === color + "G") continue;
+              else {
+                if (board[to][0] !== color) add(to);
+                break;
+              }
+            }
+        }
+        return out;
+      }
+      /* ====== 한 수 적용 (잡기, 카드 효과, 턴 넘김) ====== */
+      function applyMove(state, move, promo) {
+        const vk =
+          move.fl === "ep" ? move.to + (state.turn === "w" ? 8 : -8) : move.fl === "ap" ? move.vic : move.to;
+        if (
+          state.prot.length &&
+          state.prot.includes(vk) &&
+          state.b[vk] &&
+          state.b[vk][0] !== state.b[move.from][0]
+        ) {
+          const b2 = state.b.slice(),
+            W = trackWitchMarks(
+              state,
+              {
+                from: -1,
+                to: -1,
+              },
+              b2,
+              state.turn,
+              null,
+              false,
+            ),
+            nc2 = {
+              w: state.nc.w,
+              b: state.nc.b,
+            };
+          nc2[state.turn] = [];
+          return endTurn({
+            ...state,
+            b: b2,
+            prot: W.prot.filter((x) => x !== vk && b2[x]),
+            wit: W.wit,
+            dodge: state.dodge.filter((x) => b2[x]),
+            nc: nc2,
+            ep: -1,
+            chain: null,
+            ex: null,
+            soc: state.soc === state.turn ? null : state.soc,
+          });
+        }
+        const board = state.b.slice(),
+          c = Object.assign({}, state.c),
+          piece = board[move.from],
+          color = piece[0];
+        const uq = move.fl === "uni" ? board[move.via] : null;
+        board[move.to] = piece;
+        board[move.from] = null;
+        if (uq) {
+          board[move.from] = uq;
+          board[move.via] = null;
+        }
+        if (move.fl === "cs") {
+          board[move.to - 1] = board[move.to + 1];
+          board[move.to + 1] = null;
+        }
+        if (move.fl === "cl") {
+          board[move.to + 1] = board[move.to - 2];
+          board[move.to - 2] = null;
+        }
+        if (canPromote(state, move)) {
+          let t = promo || "Q";
+          if (t === "Q" && !lastRank(move.to)) t = "N";
+          if (t !== "P") board[move.to] = color + t;
+        }
+        if (piece[1] === "K") {
+          c[color + "K"] = 0;
+          c[color + "Q"] = 0;
+        }
+        for (const q of [move.from, move.to, move.via]) {
+          if (q === 63) c.wK = 0;
+          if (q === 56) c.wQ = 0;
+          if (q === 7) c.bK = 0;
+          if (q === 0) c.bQ = 0;
+        }
+        const nc = {
+          w: state.nc.w,
+          b: state.nc.b,
+        };
+        nc[color] = [];
+        const capturedPiece = state.b[move.to];
+        let dodgeResult = null,
+          dg = state.dodge
+            .filter((x) => x !== move.to)
+            .map((x) => (x === move.from ? move.to : x === move.via ? move.from : x));
+        if (capturedPiece && !noSwap && state.dodge.includes(move.to)) {
+          const e = [];
+          for (const [dr, df] of KING_OFFSETS) {
+            const rowItem = (move.to >> 3) + dr,
+              file = (move.to & 7) + df;
+            if (rowItem >= 0 && rowItem < 8 && file >= 0 && file < 8 && !board[rowItem * 8 + file])
+              e.push(rowItem * 8 + file);
+          }
+          if (e.length && Math.random() < 0.5) {
+            const k = e[Math.floor(Math.random() * e.length)];
+            board[k] = capturedPiece;
+            dodgeResult = {
+              from: move.to,
+              to: k,
+            };
+            dg = dg.concat(k);
+          }
+        }
+        let s2 = state,
+          ate = false,
+          tk = -1,
+          tt = -1;
+        const k =
+          move.fl === "dbl" && state.adv && state.adv[color]
+            ? (move.from + move.to) / 2
+            : move.fl === "ep" || move.fl === "ap"
+              ? vk
+              : -1;
+        if (k >= 0) {
+          const q = board[k];
+          if (q && q[0] !== color && q[1] !== "J") {
+            const e = [];
+            if (!noSwap && state.dodge.includes(k))
+              for (const [dr, df] of KING_OFFSETS) {
+                const rowItem = (k >> 3) + dr,
+                  file = (k & 7) + df;
+                if (rowItem >= 0 && rowItem < 8 && file >= 0 && file < 8 && !board[rowItem * 8 + file])
+                  e.push(rowItem * 8 + file);
+              }
+            if (state.prot.includes(k))
+              s2 = {
+                ...state,
+                prot: state.prot.filter((x) => x !== k),
+              };
+            else if (e.length && Math.random() < 0.5) {
+              const t = e[Math.floor(Math.random() * e.length)];
+              tk = k;
+              tt = t;
+              board[t] = q;
+              board[k] = null;
+              dg = dg.map((x) => (x === k ? t : x));
+              s2 = {
+                ...state,
+                wit: state.wit.map((w) =>
+                  w.sq === k
+                    ? {
+                        ...w,
+                        sq: t,
+                      }
+                    : w,
+                ),
+              };
+            } else {
+              board[k] = null;
+              ate = true;
+              s2 = {
+                ...state,
+                wit: state.wit.filter((w) => w.sq !== k),
+              };
+            }
+          }
+        }
+        const W = trackWitchMarks(
+          s2,
+          move,
+          board,
+          color,
+          dodgeResult,
+          (!!capturedPiece && capturedPiece[0] !== color && !dodgeResult) || ate,
+        );
+        const roy = {};
+        for (const c2 of ["w", "b"]) {
+          const x = state.roy[c2],
+            y =
+              x < 0
+                ? -1
+                : x === move.from
+                  ? move.to
+                  : x === move.via
+                    ? move.from
+                    : x === move.to
+                      ? dodgeResult
+                        ? dodgeResult.to
+                        : -1
+                      : x === tk
+                        ? tt
+                        : x;
+          roy[c2] = y >= 0 && board[y] && board[y][0] === c2 ? y : -1;
+        }
+        const ns = {
+          ...state,
+          roy,
+          ex: null,
+          b: board,
+          turn: color,
+          c,
+          ep: move.fl === "dbl" ? (move.from + move.to) / 2 : -1,
+          hand: state.hand,
+          nc,
+          soc: state.soc,
+          chain: null,
+          kn: state.kn,
+          adv: state.adv,
+          wit: W.wit,
+          prot: W.prot.filter((x) => board[x]),
+          dodge: dg.filter((x) => board[x]),
+        };
+        const tr = (x) =>
+          move.fl === "cs" && x === move.to + 1
+            ? move.to - 1
+            : move.fl === "cl" && x === move.to - 2
+              ? move.to + 1
+              : x === move.from
+                ? move.to
+                : x === move.via
+                  ? move.from
+                  : x === move.to
+                    ? dodgeResult
+                      ? dodgeResult.to
+                      : -1
+                    : x === tk
+                      ? tt
+                      : x;
+        ns.bind = (state.bind || [])
+          .map((t) => ({
+            ...t,
+            a: tr(t.a),
+            b: tr(t.b),
+          }))
+          .filter((t) => board[t.a]?.[0] === t.c && board[t.b]?.[0] === t.c);
+        const ally = !!capturedPiece && capturedPiece[0] === color,
+          foe = (!!capturedPiece && !ally && !dodgeResult) || ate,
+          rear = color === "w" ? move.to >> 3 > move.from >> 3 : move.to >> 3 < move.from >> 3;
+        if (ally || (!state.bonus && state.back?.[color] && piece[1] === "N" && foe && rear))
+          return {
+            ...ns,
+            bonus: 1,
+            grief: null,
+          };
+        if (piece[1] === "M" && capturedPiece && capturedPiece[1] !== "K") {
+          const cs = {
+            ...ns,
+            chain: move.to,
+          };
+          if (movesFrom(cs, move.to).some((x) => cs.b[x.to])) return cs;
+        }
+        if (
+          !state.ex &&
+          inRange(state, move.from) &&
+          !capturedPiece &&
+          !ate &&
+          move.fl !== "ep" &&
+          move.fl !== "ap"
+        ) {
+          const cs = {
+            ...ns,
+            ex: {
+              from: move.from,
+              to: move.to,
+            },
+          };
+          if (allMoves(cs).length) return cs;
+        }
+        return endTurn(ns);
+      }
+      const lastRank = (to) => to >> 3 === 0 || to >> 3 === 7;
+      function canPromote(state, move) {
+        const piece = state.b[move.from],
+          c = piece[0],
+          rowItem = move.to >> 3;
+        return (
+          "PGF".includes(piece[1]) &&
+          !state.nopro[c] &&
+          pawnMv(move) &&
+          (lastRank(move.to) || (state.fast[c] && (c === "w" ? rowItem <= 3 : rowItem >= 4)))
+        );
+      }
+      function alive(state, c) {
+        const y = state.roy[c],
+          q = y >= 0 && state.b[y] && state.b[y][0] === c,
+          k = state.b.includes(c + "K"),
+          ruleName = state.rule[c];
+        return ruleName === "queen"
+          ? q || ["Q", "J", "I"].some((t) => state.b.includes(c + t))
+          : ruleName === "regent"
+            ? k || q
+            : k;
+      }
+      /* ====== 승패 판정 ====== */
+      function winner(state) {
+        for (const c of ["w", "b"]) {
+          const y = state.roy[c];
+          if (y >= 0 && (!state.b[y] || state.b[y][0] !== c))
+            state.roy = {
+              ...state.roy,
+              [c]: -1,
+            };
+        }
+        const n = (c) => state.b.filter((x) => x === c + "B").length;
+        for (const c of ["w", "b"])
+          if (!alive(state, opponentOf(c)) || (state.rel[c] && n(c) - n(opponentOf(c)) >= 2)) return c;
+        return null;
+      }
+      const pawnMv = (m) =>
+        Math.abs((m.to >> 3) - (m.from >> 3)) === 1 && Math.abs((m.to & 7) - (m.from & 7)) <= 1;
+      function endTurn(state) {
+        const board = state.b.slice(),
+          wit = [];
+        for (const w of state.wit) {
+          const left = w.owner === state.turn ? w.left - 1 : w.left;
+          if (left > 0)
+            wit.push({
+              ...w,
+              left,
+            });
+          else board[w.sq] = null;
+        }
+        return {
+          ...state,
+          b: board,
+          wit,
+          prot: state.prot.filter((x) => board[x]),
+          dodge: state.dodge.filter((x) => board[x]),
+          turn: opponentOf(state.turn),
+          ply: (state.ply || 0) + 1,
+          bonus: 0,
+          grief: null,
+          passant: null,
+          chain: null,
+          ex: null,
+          soc: state.soc === state.turn ? null : state.soc,
+        };
+      }
+      function trackWitchMarks(state, move, board, color, dodgeResult, cap) {
+        const mv = (x) => (x === move.from ? move.to : x === move.via ? move.from : x);
+        const prot = state.prot.map(mv),
+          wit = [];
+        for (const w of state.wit) {
+          let sq = mv(w.sq),
+            left = w.left,
+            keep = true;
+          if (w.sq === move.to) {
+            if (dodgeResult) sq = dodgeResult.to;
+            else keep = false;
+          } else if (w.sq === move.from) {
+            if (cap) {
+              keep = false;
+              if (!prot.includes(sq)) prot.push(sq);
+            }
+          }
+          if (keep)
+            wit.push({
+              sq,
+              left,
+              owner: w.owner,
+            });
+        }
+        return {
+          wit,
+          prot,
+        };
+      }
+      function legalMoves(state, i) {
+        const piece = state.b[i];
+        if (!piece || piece[0] !== state.turn) return [];
+        const o = movesFrom(state, i);
+        if (state.ex) {
+          if (i === state.ex.to) return o.filter((move) => move.to !== state.ex.from);
+          return inRange(state, i) ? o : [];
+        }
+        return state.chain == null ? o : i === state.chain ? o.filter((move) => state.b[move.to]) : [];
+      }
+      function anyLegal(state) {
+        for (let i = 0; i < 64; i++)
+          if (state.b[i] && state.b[i][0] === state.turn && legalMoves(state, i).length) return true;
+        return false;
+      }
+      let game,
+        undoStack,
+        last,
+        selectedSquare,
+        selectedMoves,
+        flipped = false,
+        moveLog;
+      const $ = (id) => document.getElementById(id);
+      function reset() {
+        clearTimeout(aiT);
+        thinking = false;
+        pending = null;
+        queue = [];
+        via = -1;
+        swapT = [];
+        clocks = {
+          w: 600,
+          b: 600,
+        };
+        lost = null;
+        game = initState();
+        undoStack = [];
+        moveLog = [];
+        aiLog = [];
+        last = null;
+        selectedSquare = -1;
+        selectedMoves = [];
+        render();
+        showPhase(PHASES[0]);
+      }
+      function status() {
+        if (lost)
+          return {
+            t: (lost === "w" ? "흑" : "백") + " 승리! 시간 초과",
+            a: 1,
+            over: 1,
+          };
+        const can = anyLegal(game),
+          who = game.turn === "w" ? "백" : "흑";
+        const wn = winner(game);
+        if (wn)
+          return {
+            t: (wn === "w" ? "백" : "흑") + " 승리!",
+            a: 1,
+            over: 1,
+          };
+        return {
+          t: (game.note ? game.note + " · " : "") + `${who} 차례`,
+          a: false,
+          over: 0,
+        };
+      }
+      function drawChains() {
+        let el = $("chains");
+        if (!el) {
+          el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          el.id = "chains";
+          el.setAttribute("viewBox", "0 0 8 8");
+          $("wrap").appendChild(el);
+        }
+        const at = (i) => {
+          const v = flipped ? 63 - i : i;
+          return [(v & 7) + 0.5, (v >> 3) + 0.68];
+        };
+        const link = (x, y, g, n) =>
+          `<g transform="translate(${x} ${y}) rotate(${g})">` +
+          ["#222 .085", "#c9ced3 .045"]
+            .map((c) => {
+              const [col, w] = c.split(" ");
+              return n % 2
+                ? `<path d="M-.11 0H.11" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`
+                : `<ellipse rx=".12" ry=".07" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+            })
+            .join("") +
+          "</g>";
+        let s = "";
+        for (const t of game.bind || []) {
+          if (!game.b[t.a] || !game.b[t.b]) continue;
+          const [x1, y1] = at(t.a),
+            [x2, y2] = at(t.b),
+            len = Math.hypot(x2 - x1, y2 - y1),
+            g = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI,
+            n = Math.max(2, Math.round(len / 0.17));
+          for (let k = 0; k <= n; k++) s += link(x1 + ((x2 - x1) * k) / n, y1 + ((y2 - y1) * k) / n, g, k);
+          for (const [x, y] of [
+            [x1, y1],
+            [x2, y2],
+          ])
+            for (let k = 0; k < 12; k++) {
+              const r = (k * Math.PI) / 6;
+              s += link(
+                x + 0.33 * Math.cos(r),
+                y + 0.12 * Math.sin(r),
+                (Math.atan2(0.12 * Math.cos(r), -0.33 * Math.sin(r)) * 180) / Math.PI,
+                k,
+              );
+            }
+        }
+        el.innerHTML = `<g opacity=".6">${s}</g>`;
+      }
+      /* ====== 화면 그리기 ====== */
+      function render() {
+        drawChains();
+        const bd = $("board");
+        bd.innerHTML = "";
+        const st = status();
+        const RC = new Set(),
+          RI = new Set();
+        game.b.forEach((q, k) => {
+          if (q && (q[1] === "C" || q[1] === "I")) {
+            for (const [dr, df] of KING_OFFSETS) {
+              const r = (k >> 3) + dr,
+                f = (k & 7) + df;
+              if (r >= 0 && r < 8 && f >= 0 && f < 8) (q[1] === "C" ? RC : RI).add(r * 8 + f);
+            }
+          }
+        });
+        for (let v = 0; v < 64; v++) {
+          const i = flipped ? 63 - v : v,
+            r = i >> 3,
+            f = i & 7,
+            p = game.b[i];
+          const e = document.createElement("button");
+          e.className = "sq " + ((r + f) % 2 ? "d" : "l");
+          if (last && (i === last.from || i === last.to)) e.classList.add("last");
+          if (
+            i === selectedSquare ||
+            (pending && (i === pending.a || i === pending.b || (pending.g && pending.g.includes(i))))
+          )
+            e.classList.add("sel");
+          if (via < 0 && swapT.includes(i)) e.classList.add("swp");
+          if (RC.has(i)) e.classList.add("rc");
+          if (RI.has(i)) e.classList.add("ri");
+          const mv = selectedMoves.find((m) => m.to === i);
+          if (mv) {
+            e.classList.add("hint");
+            if (p || mv.fl === "ep") e.classList.add("cap");
+          }
+          e.setAttribute("aria-label", squareName(i) + (p ? " " + p : ""));
+          if (p) {
+            const s = document.createElement("span");
+            s.className = "pc " + p[0] + " t" + p[1];
+            s.innerHTML = PIECE_ART[p[1]];
+            e.appendChild(s);
+          }
+          const wt = game.wit.find((w) => w.sq === i);
+          if (wt) {
+            const x = document.createElement("span");
+            x.className = "bd wt";
+            x.textContent = wt.left;
+            e.appendChild(x);
+          }
+          if (royal(i)) {
+            const x = document.createElement("span");
+            x.className = "bd ry";
+            x.textContent = "👑";
+            e.appendChild(x);
+          }
+          if (p && game.nc[p[0]].includes(i)) {
+            const x = document.createElement("span");
+            x.className = "bd nc";
+            x.textContent = "⊘";
+            e.appendChild(x);
+          }
+          if (game.prot.includes(i)) {
+            const x = document.createElement("span");
+            x.className = "bd pr";
+            x.textContent = "✦";
+            e.appendChild(x);
+          }
+          if (game.dodge.includes(i)) {
+            const x = document.createElement("span");
+            x.className = "bd dg";
+            x.textContent = "💨";
+            e.appendChild(x);
+          }
+          const vr = v >> 3,
+            vf = v & 7;
+          if (vf === 0) {
+            const x = document.createElement("span");
+            x.className = "co r";
+            x.textContent = 8 - r;
+            e.appendChild(x);
+          }
+          if (vr === 7) {
+            const x = document.createElement("span");
+            x.className = "co f";
+            x.textContent = "abcdefgh"[f];
+            e.appendChild(x);
+          }
+          e.onclick = () => click(i);
+          bd.appendChild(e);
+        }
+        const s = $("status");
+        s.textContent = pending ? pendText() : st.t;
+        s.className = st.a ? "alert" : "";
+        $("undo").disabled = !undoStack.length || !!pending;
+        handRender();
+        leftRender();
+        let h = "";
+        for (let k = 0; k < moveLog.length; k += 2)
+          h += `${k / 2 + 1}. ${moveLog[k]}${moveLog[k + 1] ? " " + moveLog[k + 1] : ""}&nbsp;&nbsp; `;
+        if (game.note && aiLog[aiLog.length - 1] !== game.note) aiLog.push(game.note);
+        h += aiLog.map((x) => `<div>${x}</div>`).join("");
+        const hd = $("hist");
+        hd.innerHTML = h;
+        hd.scrollTop = hd.scrollHeight;
+      }
+      function click(i) {
+        if (pending) {
+          handlePendingClick(i);
+          return;
+        }
+        if (
+          status().over ||
+          thinking ||
+          paused ||
+          (mode === "ai" && game.turn !== "w") ||
+          $("promo").classList.contains("on")
+        )
+          return;
+        const mv = selectedMoves.find((m) => m.to === i);
+        if (mv) {
+          const p = game.b[mv.from];
+          if (canPromote(game, mv)) {
+            askPromo(mv);
+            return;
+          }
+          play(mv);
+          return;
+        }
+        const p = game.b[i];
+        if (selectedSquare >= 0 && via < 0 && swapT.includes(i)) {
+          via = i;
+          selectedMoves = legalMoves(game, selectedSquare).filter((m) => m.via === i);
+          swapT = [];
+        } else if (p && p[0] === game.turn && i !== selectedSquare) {
+          via = -1;
+          selectedSquare = i;
+          const all = legalMoves(game, i);
+          selectedMoves = all.filter((m) => m.via == null);
+          swapT = [...new Set(all.filter((m) => m.via != null).map((m) => m.via))];
+        } else {
+          via = -1;
+          selectedSquare = -1;
+          selectedMoves = [];
+          swapT = [];
+        }
+        render();
+      }
+      function askPromo(mv) {
+        const pr = $("promo");
+        pr.innerHTML = "";
+        const col = game.turn;
+        for (const t of lastRank(mv.to) ? ["Q", "R", "B", "N"] : ["R", "B", "N", "P"]) {
+          const b = document.createElement("button");
+          b.innerHTML = `<span class="pc ${col} t${t}">${PIECE_ART[t]}</span>`;
+          b.setAttribute("aria-label", "승급: " + t);
+          b.onclick = () => {
+            pr.classList.remove("on");
+            play(mv, t);
+          };
+          pr.appendChild(b);
+        }
+        pr.classList.add("on");
+      }
+      function play(mv, promo) {
+        const before = game,
+          piece = game.b[mv.from],
+          cap =
+            game.b[mv.to] ||
+            mv.fl === "ap" ||
+            mv.fl === "ep" ||
+            (mv.fl === "dbl" &&
+              game.adv[game.turn] &&
+              game.b[(mv.from + mv.to) / 2]?.[0] === opponentOf(game.turn));
+        const cont = game.chain != null || !!game.ex || !!game.bonus;
+        if (mode === "ai" && game.turn === "w") game.note = "";
+        undoStack.push({
+          S: game,
+          last,
+          log: moveLog.slice(),
+          ai: aiLog.slice(),
+        });
+        game = applyMove(game, mv, promo);
+        last = {
+          from: mv.from,
+          to: mv.to,
+        };
+        let n;
+        if (mv.fl === "cs") n = "O-O";
+        else if (mv.fl === "cl") n = "O-O-O";
+        else {
+          n =
+            ("PGF".includes(piece[1]) ? (cap ? squareName(mv.from)[0] : "") : piece[1]) +
+            (cap ? "x" : "") +
+            squareName(mv.to) +
+            (promo ? "=" + promo : "");
+        }
+        const passed = !winner(game) && !anyLegal(game);
+        if (passed)
+          game = {
+            ...game,
+            turn: opponentOf(game.turn),
+            ply: (game.ply || 0) + 1,
+          };
+        if (cont && moveLog.length) moveLog[moveLog.length - 1] += "·" + n;
+        else moveLog.push(n);
+        if (passed) moveLog.push("—");
+        selectedSquare = -1;
+        selectedMoves = [];
+        via = -1;
+        swapT = [];
+        render();
+        checkPhase();
+      }
+      $("undo").onclick = () => {
+        if (thinking || paused || pending || mode === "online") return;
+        let h = undoStack.pop();
+        if (!h) return;
+        if (mode === "ai" && h.S.turn !== "w" && undoStack.length) h = undoStack.pop();
+        game = h.S;
+        last = h.last;
+        moveLog = h.log;
+        aiLog = h.ai;
+        selectedSquare = -1;
+        selectedMoves = [];
+        via = -1;
+        swapT = [];
+        $("promo").classList.remove("on");
+        render();
+      };
+      $("flip").onclick = () => {
+        flipped = !flipped;
+        render();
+      };
+      $("reset").onclick = () => {
+        $("promo").classList.remove("on");
+        reset();
+      };
+      let aiDepth = 2,
+        deadline = 0,
+        mode = "local",
+        thinking = false,
+        paused = false,
+        aiT,
+        picked = [],
+        noSwap = false,
+        pending = null,
+        queue = [],
+        via = -1,
+        swapT = [],
+        clocks = {
+          w: 600,
+          b: 600,
+        },
+        lost = null;
+      // 단계 시작 시점: at = 두 사람이 둔 수의 합계(백 한 수 + 흑 한 수 = 2). 18 = 10번째 턴 시작, 38 = 20번째 턴 시작
+      const PHASES = [
+        {
+          at: 0,
+          name: "오프닝",
+        },
+        {
+          at: 18,
+          name: "미들게임",
+        },
+        {
+          at: 38,
+          name: "엔드게임",
+        },
+      ];
+      const CARDS = [
+        {
+          id: "horde",
+          g: "♟",
+          n: "호드",
+          d: "킹 외 전부 폰, 폰 추가, 승급 불가",
+        },
+      ];
+      function applyHorde(side) {
+        const r1 = side === "w" ? 5 : 2,
+          r2 = side === "w" ? 4 : 3;
+        for (let i = 0; i < 64; i++)
+          if (game.b[i] && game.b[i][0] === side && game.b[i][1] !== "K") game.b[i] = side + "H";
+        for (let f = 0; f < 8; f++) game.b[r1 * 8 + f] = side + "H";
+        for (let f = 1; f <= 6; f++) game.b[r2 * 8 + f] = side + "H";
+      }
+      function showPhase(ph, side) {
+        paused = true;
+        $("phTitle").textContent = ph.name;
+        const op = true;
+        if (!side) {
+          side = "w";
+          if (ph.at === 0) picked = [];
+        }
+        $("phSub").textContent =
+          op && mode === "local"
+            ? side === "b"
+              ? "흑: 카드를 한 장 고르세요"
+              : "백: 카드를 한 장 고르세요"
+            : "카드를 한 장 고르세요";
+        const box = $("cards");
+        box.innerHTML = "";
+        for (const c of draw(ph)) {
+          const b = document.createElement("button");
+          b.className = "card";
+          b.innerHTML = `<i>${CPT[c.id] ? pieceSpan(side, CPT[c.id]) : c.g}</i><b>${c.n}</b><span>${desc(c)}</span>`;
+          b.onclick = () => {
+            takeCard(ph, side, c);
+            if (mode === "online") {
+              netPick(ph, side);
+              return;
+            }
+            if (op && mode === "local" && side === "w") {
+              showPhase(ph, "b");
+              return;
+            }
+            if (op && mode === "ai") {
+              const ac = draw(ph);
+              const x = ac[Math.floor(Math.random() * ac.length)];
+              takeCard(ph, "b", x);
+              game.note = "AI가 고른 카드: " + x.n;
+            }
+            $("phase").classList.remove("on");
+            paused = false;
+            undoStack = [];
+            render();
+            runQueue();
+          };
+          box.appendChild(b);
+        }
+        $("phase").classList.add("on");
+      }
+      const TROLLEY_POINTS = {
+        G: 1,
+        F: 1,
+        Y: 3,
+        P: 1,
+        H: 1,
+        N: 3,
+        M: 3,
+        A: 2,
+        U: 6,
+        I: 9,
+        L: 3,
+        C: 2,
+        B: 3,
+        R: 5,
+        Q: 9,
+        J: 9,
+      };
+      const MID = [
+        {
+          id: "unicorn",
+          g: "🦄",
+          n: "페가수스",
+          d: "보관: 비숍 2개로 퀸을 페가수스로. 아군과 교대 도약 가능. 킹 없으면 패배 위험",
+        },
+        {
+          id: "gambit",
+          g: "🐎",
+          n: "몽골리안 갬빗",
+          d: "즉시: 킹 외 전부 말로",
+        },
+        {
+          id: "soc",
+          g: "🚩",
+          n: "사회주의",
+          d: "보관: 상대 다음 턴, 기물이 폰처럼 이동",
+        },
+        {
+          id: "jester",
+          g: "🤡",
+          n: "광대",
+          d: "보관: 퀸이 광대로. 킹만(상대가 Qe1!!·대리청정이면 퀸도) 잡고, 킹에게만 잡힘",
+        },
+        {
+          id: "bless",
+          g: "✦",
+          n: "가호",
+          d: "보관: 아군 하나가 1회 잡히지 않음",
+        },
+        {
+          id: "dodge",
+          g: "💨",
+          n: "회피",
+          d: "보관: 아군 하나가 잡힐 때 50% 주변으로 회피",
+        },
+        {
+          id: "troll",
+          g: "🚋",
+          n: "트롤리 딜레마",
+          d: "즉시: 적 A=B+C(점수), 한쪽만 생존",
+        },
+      ];
+      const cardById = (id) => [...MID, LOB, WITCHC].find((c) => c.id === id);
+      const CPT = {
+        mad: "M",
+        idol: "I",
+        cmdr: "C",
+        ali: "A",
+        lobster: "L",
+        unicorn: "U",
+        jester: "J",
+        uni2: "Y",
+      };
+      const pieceSpan = (col, t) => `<span class="pc ${col} t${t}">${PIECE_ART[t]}</span>`;
+      function wpick(pool, w, n) {
+        const out = [],
+          p = pool.slice();
+        while (out.length < n && p.length) {
+          const t = p.reduce((a, c) => a + w(c), 0);
+          let r = Math.random() * t,
+            i = 0;
+          for (; i < p.length; i++) {
+            r -= w(p[i]);
+            if (r <= 0) break;
+          }
+          if (i >= p.length) i = p.length - 1;
+          out.push(p.splice(i, 1)[0]);
+        }
+        return out;
+      }
+      function draw(ph) {
+        const used = new Set(picked.map((x) => x.card)),
+          sh = (a) => {
+            for (let i = a.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+          };
+        const pool = (
+          ph.at === 0
+            ? [
+                CARDS[0],
+                MADC,
+                IDOLC,
+                CMDRC,
+                WITCHC,
+                ADVC,
+                ...OPEN,
+                MIDX.find((c) => c.id === "back"),
+                ...MID.filter((c) => !MIDONLY.includes(c.id)),
+              ]
+            : ph.at === 18
+              ? [...MID, ...MIDX]
+              : [ALI, LOB, RIDE, ...ENDX, MIDX.find((c) => c.id === "passant")]
+        ).filter((c) => !used.has(c.id));
+        return sh(ph.at === 0 ? wpick(pool, (c) => (MID.includes(c) ? 0.5 : 1), 3) : sh(pool).slice(0, 3));
+      }
+      function applyConv(side, to) {
+        const idx = [];
+        for (let i = 0; i < 64; i++) {
+          const p = game.b[i];
+          if (p && p[0] === side && p[1] !== "K") {
+            game.b[i] = side + to;
+            idx.push(i);
+          }
+        }
+        game.nc = {
+          ...game.nc,
+          [side]: game.nc[side].concat(idx),
+        };
+      }
+      /* ====== 증강 카드 ====== */
+      function takeCard(ph, side, c) {
+        picked.push({
+          phase: ph.name,
+          side,
+          card: c.id,
+        });
+        if (c.id === "horde") {
+          applyHorde(side);
+          game.nopro = {
+            ...game.nopro,
+            [side]: 1,
+          };
+        } else if (c.id === "qe1") {
+          const k = game.b.indexOf(side + "K"),
+            y = game.roy[side];
+          if (k >= 0 && y >= 0) {
+            game.b[k] = game.b[y];
+            game.b[y] = null;
+            game.roy = {
+              ...game.roy,
+              [side]: k,
+            };
+            game.rule = {
+              ...game.rule,
+              [side]: "queen",
+            };
+          }
+        } else if (c.id === "regent")
+          game.rule = {
+            ...game.rule,
+            [side]: "regent",
+          };
+        else if (c.id === "fast" || c.id === "rel")
+          game[c.id] = {
+            ...game[c.id],
+            [side]: 1,
+          };
+        else if (c.id === "ghost")
+          game.b.forEach((q, k) => {
+            if (q === side + "P" || q === side + "H") game.b[k] = side + "G";
+          });
+        else if (c.id === "flag") queue.push("f" + side);
+        else if (c.id === "uni2") queue.push("n" + side);
+        else if (c.id === "gambit") applyConv(side, "N");
+        else if (c.id === "mad") queue.push("m" + side);
+        else if (c.id === "cmdr") queue.push("c" + side);
+        else if (c.id === "ride")
+          game.kn = {
+            ...game.kn,
+            [side]: 1,
+          };
+        else if (c.id === "adv")
+          game.adv = {
+            ...game.adv,
+            [side]: 1,
+          };
+        else if (c.id === "ali") applyAli(side);
+        else if (c.id === "idol") applyFrom(side, "Q", "I");
+        else if (c.id === "london") london(side);
+        else if (c.id === "back")
+          game.back = {
+            ...game.back,
+            [side]: 1,
+          };
+        else if (["bind", "grief", "passant"].includes(c.id))
+          game.hand = {
+            ...game.hand,
+            [side]: game.hand[side].concat(c.id),
+          };
+        else if (c.id === "troll") queue.push(side);
+        else if (cardById(c.id))
+          game.hand = {
+            ...game.hand,
+            [side]: game.hand[side].concat(c.id),
+          };
+      }
+      function inCmd(state, i) {
+        const c = state.b[i][0],
+          rowItem = i >> 3,
+          file = i & 7;
+        for (let k = 0; k < 64; k++)
+          if (
+            state.b[k] === c + "C" &&
+            k !== i &&
+            Math.abs((k >> 3) - rowItem) <= 1 &&
+            Math.abs((k & 7) - file) <= 1
+          )
+            return true;
+        return false;
+      }
+      function inRange(state, i) {
+        const c = state.b[i][0],
+          rowItem = i >> 3,
+          file = i & 7;
+        for (let k = 0; k < 64; k++)
+          if (
+            state.b[k] === c + "I" &&
+            k !== i &&
+            Math.abs((k >> 3) - rowItem) <= 1 &&
+            Math.abs((k & 7) - file) <= 1
+          )
+            return true;
+        return false;
+      }
+      function applyFrom(side, a, z) {
+        const idx = [];
+        for (let i = 0; i < 64; i++)
+          if (game.b[i] === side + a) {
+            game.b[i] = side + z;
+            idx.push(i);
+          }
+        game.nc = {
+          ...game.nc,
+          [side]: game.nc[side].concat(idx),
+        };
+      }
+      function applyAli(side) {
+        const idx = [];
+        for (let i = 0; i < 64; i++)
+          if (game.b[i] === side + "N") {
+            game.b[i] = side + "A";
+            idx.push(i);
+          }
+        for (const i of idx.slice()) {
+          const e = [];
+          for (const [dr, df] of KING_OFFSETS) {
+            const r = (i >> 3) + dr,
+              f = (i & 7) + df;
+            if (r >= 0 && r < 8 && f >= 0 && f < 8 && !game.b[r * 8 + f]) e.push(r * 8 + f);
+          }
+          if (e.length) {
+            const k = e[Math.floor(Math.random() * e.length)];
+            game.b[k] = side + "A";
+            idx.push(k);
+          }
+        }
+        game.nc = {
+          ...game.nc,
+          [side]: game.nc[side].concat(idx),
+        };
+      }
+      function startPick(c, t) {
+        const pc = {
+            m1: ["N"],
+            c1: ["P", "H"],
+            f1: ["P", "H", "G"],
+            n1: ["N"],
+          }[t],
+          to = {
+            m1: "M",
+            c1: "C",
+            f1: "F",
+            n1: "Y",
+          }[t],
+          ks = [];
+        for (let i = 0; i < 64; i++) if (pc.some((x) => game.b[i] === c + x)) ks.push(i);
+        if (!ks.length) return false;
+        if (mode === "ai" && c === "b") {
+          const i = ks[Math.floor(Math.random() * ks.length)];
+          game.b[i] = "b" + to;
+          game.nc = {
+            ...game.nc,
+            b: game.nc.b.concat(i),
+          };
+          return false;
+        }
+        pending = {
+          t,
+          c,
+        };
+        render();
+        return true;
+      }
+      const MADC = {
+        id: "mad",
+        g: "\u265E",
+        n: "광마",
+        d: "즉시: 말 하나를 광마로. 잡으면 연속 이동",
+      };
+      const IDOLC = {
+        id: "idol",
+        g: "🎤",
+        n: "아이돌",
+        d: "즉시: 퀸→아이돌. 주변 아군이 잡지 않고 움직이면 한 번 더 이동(같은 말 또는 다른 주변 아군)",
+      };
+      const ALI = {
+        id: "ali",
+        g: "🏺",
+        n: "알리바바",
+        d: "즉시: 말마다 알리바바 2개",
+      };
+      const LOB = {
+        id: "lobster",
+        g: "🦞",
+        n: "랍스타",
+        d: "보관: 빈칸에 소환. 앞 3칸만 이동",
+      };
+      const CMDRC = {
+        id: "cmdr",
+        g: "🛡",
+        n: "기사단장",
+        d: "즉시: 폰→기사단장, 주변 아군은 말처럼 이동",
+      };
+      const WITCHC = {
+        id: "witch",
+        g: "🧹",
+        n: "마녀사냥",
+        d: "보관: 무작위 적 하나에 표식. 그 말이 3턴 안에 못 잡으면 소멸(가호·회피 무시). 잡으면 해제되고 가호를 얻음",
+      };
+      const RIDE = {
+        id: "ride",
+        g: "🏇",
+        n: "승마",
+        d: "즉시: 킹이 말처럼도 이동",
+      };
+      const ADVC = {
+        id: "adv",
+        g: "⚔",
+        n: "전진부대",
+        d: "즉시: 폰의 첫 2칸 전진 때 앞의 기물(아군·광대 포함)을 넘어 도착 칸의 적을 잡거나, 앞의 적과 도착 칸의 적을 잡음",
+      };
+      const OPEN = [
+        {
+          id: "london",
+          g: "🏰",
+          n: "런던 시스템",
+          d: "즉시: 런던 시스템 대형으로 시작",
+        },
+        {
+          id: "qe1",
+          g: "♛",
+          n: "Qe1!!",
+          d: "즉시: 퀸이 킹을 먹음. 퀸이 다 잡히면 패배",
+        },
+        {
+          id: "regent",
+          g: "👑",
+          n: "대리청정",
+          d: "즉시: 킹과 원래 퀸이 모두 잡혀야 패배",
+        },
+      ];
+      const MIDX = [
+        {
+          id: "back",
+          g: "↩",
+          n: "뒤로 가는 나이트",
+          d: "패시브: 나이트가 뒤로 가며 적을 잡으면 1턴 더",
+        },
+        {
+          id: "bind",
+          g: "⛓",
+          n: "속박",
+          d: "보관: 적 둘을 묶어 3칸 넘게 못 떨어지게 함",
+        },
+        {
+          id: "grief",
+          g: "🧌",
+          n: "트롤",
+          d: "보관: 이번 턴 아군을 잡으면 1턴 더",
+        },
+        {
+          id: "passant",
+          g: "🎯",
+          n: "앙파상",
+          d: "보관: 이번 턴, 폰 옆의 어떤 적이든(킹 포함, 광대 제외) 앙파상",
+        },
+        {
+          id: "ghost",
+          g: "👻",
+          n: "고스트",
+          d: "즉시: 폰이 고스트로. 아군 원거리 기물이 통과",
+        },
+        {
+          id: "flag",
+          g: "🎌",
+          n: "기수",
+          d: "즉시: 폰 하나를 기수로. 같은 가로줄 폰은 옆 1칸 이동·잡기",
+        },
+        {
+          id: "fast",
+          g: "⏫",
+          n: "신속한 승진",
+          d: "즉시: 5랭크부터 승진 가능 (퀸 제외)",
+        },
+      ];
+      const ENDX = [
+        {
+          id: "uni2",
+          g: "🦄",
+          n: "유니콘",
+          d: "즉시: 말 하나를 유니콘으로. 빈칸 어디든 이동, 잡기는 말처럼",
+        },
+        {
+          id: "rel",
+          g: "⛪",
+          n: "종교승리",
+          d: "패시브: 비숍이 상대보다 2개 이상 많으면 승리",
+        },
+      ];
+      const MIDONLY = ["gambit", "bless", "dodge", "troll"];
+      const desc = (c) =>
+        c.d + (CPT[c.id] || c.id === "gambit" || c.id === "flag" ? " (첫 1수 잡기 불가)" : "");
+      let tip = "",
+        aiLog = [];
+      const royal = (k) => {
+        const q = game.b[k];
+        return !!q && !!game.rule[q[0]] && game.roy[q[0]] === k;
+      };
+      function clean() {
+        game.prot = game.prot.filter((x) => game.b[x]);
+        game.dodge = game.dodge.filter((x) => game.b[x]);
+        game.wit = game.wit.filter((w) => game.b[w.sq]);
+      }
+      function pegasus(c, nc) {
+        const bs = [];
+        game.b.forEach((q, k) => {
+          if (q === c + "B") bs.push(k);
+        });
+        const y = game.roy[c],
+          q = y >= 0 && game.b[y] === c + "Q" ? y : game.b.indexOf(c + "Q");
+        if (bs.length < 2 || q < 0 || game.b.includes(c + "U")) return false;
+        game.b[bs[0]] = game.b[bs[1]] = null;
+        game.b[q] = c + "U";
+        if (q === y && !game.b.includes(c + "K"))
+          game.roy = {
+            ...game.roy,
+            [c]: -1,
+          };
+        nc.push(q);
+        clean();
+        return true;
+      }
+      const ALLC = () => [
+        ...OPEN,
+        ...MIDX,
+        ...ENDX,
+        ...CARDS,
+        MADC,
+        IDOLC,
+        ALI,
+        CMDRC,
+        LOB,
+        WITCHC,
+        RIDE,
+        ADVC,
+        ...MID,
+      ];
+      const fmt = (t) => {
+        t = Math.max(0, Math.ceil(t));
+        return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+      };
+      function renderClock() {
+        const bot = flipped ? "b" : "w",
+          top = opponentOf(bot);
+        for (const [id, sd] of [
+          ["clkTop", top],
+          ["clkBot", bot],
+        ]) {
+          const e = $(id);
+          const text = (sd === "w" ? "백 " : "흑 ") + fmt(clocks[sd]),
+            cls = "clk" + (game.turn === sd && !lost ? " on" : "");
+          if (e.textContent !== text) e.textContent = text;
+          if (e.className !== cls) e.className = cls;
+        }
+      }
+      function handRender() {
+        const bot = flipped ? "b" : "w",
+          top = opponentOf(bot),
+          ov = status().over;
+        for (const [id, sd] of [
+          ["cTop", top],
+          ["cBot", bot],
+        ]) {
+          const box = $(id);
+          box.innerHTML = "";
+          const mine =
+            game.turn === sd &&
+            !pending &&
+            !paused &&
+            !thinking &&
+            !ov &&
+            (mode === "local" || sd === (mode === "online" ? myColor : "w"));
+          for (const pk of picked.filter((x) => x.side === sd)) {
+            const c = ALLC().find((x) => x.id === pk.card);
+            if (!c) continue;
+            const avail = game.hand[sd].includes(c.id),
+              can = avail && mine;
+            const e = document.createElement(can ? "button" : "span");
+            e.className = "chip" + (avail ? "" : " used");
+            e.textContent = c.g + " " + c.n;
+            e.title = desc(c);
+            if (can) e.onclick = () => useCard(c.id);
+            box.appendChild(e);
+            const q = document.createElement("button"),
+              key = sd + c.id;
+            q.className = "chip";
+            q.textContent = "ⓘ";
+            q.setAttribute("aria-label", c.n + " 설명");
+            q.onclick = () => {
+              tip = tip === key ? "" : key;
+              handRender();
+            };
+            box.appendChild(q);
+            if (tip === key) {
+              const d = document.createElement("div");
+              d.style.cssText = "width:100%;font-size:13px";
+              d.textContent = desc(c);
+              box.appendChild(d);
+            }
+          }
+          if ((game.chain != null || game.ex || game.bonus) && mine) {
+            const b = document.createElement("button");
+            b.className = "chip";
+            b.textContent = "연속 이동 끝";
+            b.onclick = () => {
+              game = endTurn(game);
+              selectedSquare = -1;
+              selectedMoves = [];
+              render();
+              checkPhase();
+            };
+            box.appendChild(b);
+          }
+        }
+        renderClock();
+      }
+      let lastT = performance.now();
+      setInterval(() => {
+        const n = performance.now(),
+          d = (n - lastT) / 1000;
+        lastT = n;
+        if (!game || $("game").hidden || paused || pending || lost || winner(game)) return;
+        clocks[game.turn] -= d;
+        if (clocks[game.turn] <= 0 && (mode !== "online" || game.turn === myColor)) {
+          clocks[game.turn] = 0;
+          lost = game.turn;
+          render();
+          sendState();
+          return;
+        }
+        renderClock();
+      }, 250);
+      function useCard(id) {
+        if (paused || thinking || pending || status().over) return;
+        const side = game.turn,
+          idx = [];
+        const conv = (a, z) => {
+          for (let i = 0; i < 64; i++)
+            if (game.b[i] === side + a) {
+              game.b[i] = side + z;
+              idx.push(i);
+            }
+          return idx.length;
+        };
+        if (id === "unicorn") {
+          if (!pegasus(side, idx)) return;
+        }
+        if (id === "jester" && !conv("Q", "J")) return;
+        if (id === "witch") {
+          const cs = [];
+          game.b.forEach((q, k) => {
+            if (
+              q &&
+              q[0] === opponentOf(side) &&
+              q[1] !== "K" &&
+              !royal(k) &&
+              !game.wit.some((w) => w.sq === k)
+            )
+              cs.push(k);
+          });
+          if (!cs.length) return;
+          game.wit = game.wit.concat({
+            sq: cs[Math.floor(Math.random() * cs.length)],
+            left: 3,
+            owner: opponentOf(side),
+          });
+          game.hand = {
+            ...game.hand,
+            [side]: game.hand[side].filter((x) => x !== "witch"),
+          };
+          render();
+          return;
+        }
+        if (id === "grief") game.grief = side;
+        if (id === "passant") {
+          if (
+            !game.b.some(
+              (q, k) => q && q[0] === side && !game.nc[side].includes(k) && enPassantTargets(game, k).length,
+            )
+          )
+            return;
+          game.passant = side;
+        }
+        if (id === "bind") {
+          pending = {
+            t: "b1",
+            c: side,
+          };
+          render();
+          return;
+        }
+        if (id === "bless" || id === "dodge") {
+          pending = {
+            t: id === "bless" ? "g1" : "d1",
+            c: side,
+          };
+          render();
+          return;
+        }
+        if (id === "lobster") {
+          pending = {
+            t: "l1",
+            c: side,
+          };
+          render();
+          return;
+        }
+        if (id === "soc") game.soc = opponentOf(side);
+        game.nc = {
+          ...game.nc,
+          [side]: game.nc[side].concat(idx),
+        };
+        game.hand = {
+          ...game.hand,
+          [side]: game.hand[side].filter((x) => x !== id),
+        };
+        selectedSquare = -1;
+        selectedMoves = [];
+        swapT = [];
+        via = -1;
+        render();
+      }
+      function subsetFind(arr, target) {
+        const r = Array(target + 1).fill(null);
+        r[0] = [];
+        for (const k of arr) {
+          const v = TROLLEY_POINTS[game.b[k][1]];
+          for (let t = target; t >= v; t--) if (!r[t] && r[t - v]) r[t] = r[t - v].concat(k);
+        }
+        return target > 0 ? r[target] : null;
+      }
+      function startTroll(c) {
+        const e = opponentOf(c),
+          all = [];
+        game.b.forEach((q, k) => {
+          if (q && q[0] === e && q[1] !== "K" && !royal(k)) all.push(k);
+        });
+        const ok = all.filter((a) =>
+          subsetFind(
+            all.filter((x) => x !== a),
+            TROLLEY_POINTS[game.b[a][1]],
+          ),
+        );
+        if (!ok.length) return false;
+        if (mode === "ai" && c === "b") {
+          const a = ok[Math.floor(Math.random() * ok.length)],
+            g = subsetFind(
+              all.filter((x) => x !== a).sort(() => Math.random() - 0.5),
+              TROLLEY_POINTS[game.b[a][1]],
+            );
+          askSave(c, a, g);
+          return true;
+        }
+        pending = {
+          t: "s1",
+          c,
+        };
+        render();
+        return true;
+      }
+      function askSave(c, a, g) {
+        pending = {
+          t: "s3",
+          c,
+          a,
+          g,
+        };
+        render();
+        if (mode === "ai" && opponentOf(c) === "b")
+          aiT = setTimeout(() => resolveTroll(Math.random() < 0.5 ? "a" : "g"), 900);
+        else showTrolley();
+      }
+      function showTrolley() {
+        const p = pending,
+          box = $("trBtns");
+        box.innerHTML = "";
+        $("trSub").textContent =
+          (opponentOf(p.c) === "w" ? "백" : "흑") +
+          "의 선택 · 점수: 폰·고스트·기수 1, 기사단장·알리바바 2, 말·비숍·랍스타·광마·유니콘 3, 룩 5, 페가수스 6, 퀸·광대·아이돌 9";
+        const pts = TROLLEY_POINTS[game.b[p.a][1]];
+        const mk = (ids, label, key) => {
+          const b = document.createElement("button");
+          b.className = "tr";
+          const row = document.createElement("div");
+          row.className = "trp";
+          for (const k of ids) {
+            const q = game.b[k],
+              s = document.createElement("span");
+            s.className = "pc " + q[0] + " t" + q[1];
+            s.innerHTML = PIECE_ART[q[1]];
+            row.appendChild(s);
+          }
+          const t = document.createElement("div");
+          t.className = "trl";
+          t.textContent =
+            label +
+            " · " +
+            ids
+              .map(
+                (k) =>
+                  squareName(k) +
+                  [
+                    game.prot.includes(k) ? " 가호" : "",
+                    game.dodge.includes(k) ? " 회피" : "",
+                    game.wit.some((w) => w.sq === k) ? " 마녀사냥" : "",
+                  ].join(""),
+              )
+              .join(", ");
+          b.appendChild(row);
+          b.appendChild(t);
+          b.onclick = () => resolveTroll(key);
+          box.appendChild(b);
+        };
+        mk([p.a], "기물 " + pts + "점", "a");
+        mk(p.g, p.g.map((k) => TROLLEY_POINTS[game.b[k][1]]).join("+") + "=" + pts + "점", "g");
+        $("trolley").classList.add("on");
+      }
+      function resolveTroll(key) {
+        const p = pending,
+          dead = key === "a" ? p.g : [p.a];
+        dead.forEach((k) => {
+          game.b[k] = null;
+        });
+        clean();
+        $("trolley").classList.remove("on");
+        pending = null;
+        render();
+        runQueue();
+      }
+      function handlePendingClick(i) {
+        const p = pending,
+          e = opponentOf(p.c),
+          v = game.b[i];
+        if (p.t === "b1" || p.t === "b2") {
+          if (!v || v[0] !== e) {
+            pending = null;
+            render();
+            return;
+          }
+          if (p.t === "b1") {
+            pending = {
+              t: "b2",
+              c: p.c,
+              a: i,
+            };
+            render();
+            return;
+          }
+          if (i === p.a || dist(i, p.a) > 3) return;
+          game.bind = (game.bind || []).concat({
+            a: p.a,
+            b: i,
+            c: e,
+          });
+          game.hand = {
+            ...game.hand,
+            [p.c]: game.hand[p.c].filter((x) => x !== "bind"),
+          };
+          pending = null;
+          render();
+          return;
+        }
+        if (p.t === "f1" || p.t === "n1") {
+          if (!v || v[0] !== p.c || !(p.t === "f1" ? "PHG" : "N").includes(v[1])) return;
+          game.b[i] = p.c + (p.t === "f1" ? "F" : "Y");
+          game.nc = {
+            ...game.nc,
+            [p.c]: game.nc[p.c].concat(i),
+          };
+          pending = null;
+          render();
+          runQueue();
+          return;
+        }
+        if (p.t === "m1") {
+          if (v !== p.c + "N") return;
+          game.b[i] = p.c + "M";
+          game.nc = {
+            ...game.nc,
+            [p.c]: game.nc[p.c].concat(i),
+          };
+          pending = null;
+          render();
+          runQueue();
+          return;
+        }
+        if (p.t === "s1" || p.t === "s2" || p.t === "s3") {
+          if (p.t === "s3" || (mode === "ai" && p.c === "b")) return;
+          if (!v || v[0] !== e || v[1] === "K" || royal(i)) return;
+          const en = [];
+          game.b.forEach((q, k) => {
+            if (q && q[0] === e && q[1] !== "K" && !royal(k)) en.push(k);
+          });
+          if (p.t === "s1") {
+            if (
+              !subsetFind(
+                en.filter((x) => x !== i),
+                TROLLEY_POINTS[v[1]],
+              )
+            )
+              return;
+            pending = {
+              t: "s2",
+              c: p.c,
+              a: i,
+              g: [],
+            };
+            render();
+            return;
+          }
+          if (i === p.a) {
+            pending = {
+              t: "s1",
+              c: p.c,
+            };
+            render();
+            return;
+          }
+          const g = p.g.includes(i) ? p.g.filter((x) => x !== i) : p.g.concat(i);
+          const sum = g.reduce((t, k) => t + TROLLEY_POINTS[game.b[k][1]], 0),
+            tg = TROLLEY_POINTS[game.b[p.a][1]];
+          if (sum > tg) return;
+          if (sum === tg) {
+            askSave(p.c, p.a, g);
+            return;
+          }
+          pending = {
+            ...p,
+            g,
+          };
+          render();
+          return;
+        }
+        if (p.t === "g1" || p.t === "d1") {
+          if (v && v[0] === p.c) {
+            const g = p.t === "g1";
+            if (g && !game.prot.includes(i)) game.prot = game.prot.concat(i);
+            if (!g && !game.dodge.includes(i)) game.dodge = game.dodge.concat(i);
+            game.hand = {
+              ...game.hand,
+              [p.c]: game.hand[p.c].filter((x) => x !== (g ? "bless" : "dodge")),
+            };
+          }
+          pending = null;
+          render();
+          return;
+        }
+        if (p.t === "c1") {
+          if (v !== p.c + "P" && v !== p.c + "H") return;
+          game.b[i] = p.c + "C";
+          game.nc = {
+            ...game.nc,
+            [p.c]: game.nc[p.c].concat(i),
+          };
+          pending = null;
+          render();
+          runQueue();
+          return;
+        }
+        if (p.t === "l1") {
+          if (!v) {
+            game.b[i] = p.c + "L";
+            game.nc = {
+              ...game.nc,
+              [p.c]: game.nc[p.c].concat(i),
+            };
+            game.hand = {
+              ...game.hand,
+              [p.c]: game.hand[p.c].filter((x) => x !== "lobster"),
+            };
+          }
+          pending = null;
+          render();
+          return;
+        }
+      }
+      function pendText() {
+        const p = pending,
+          n = (x) => (x === "w" ? "백" : "흑");
+        if (p.t === "b1" || p.t === "b2")
+          return (
+            n(p.c) + (p.t === "b1" ? ": 묶을 첫 번째 적을 고르세요" : ": 3칸 안의 두 번째 적을 고르세요")
+          );
+        if (p.t === "f1") return n(p.c) + ": 기수로 바꿀 폰 하나를 고르세요";
+        if (p.t === "n1") return n(p.c) + ": 유니콘으로 바꿀 말 하나를 고르세요";
+        if (p.t === "m1") return n(p.c) + ": 광마로 바꿀 말 하나를 고르세요";
+        if (p.t === "s1") return n(p.c) + ": 기물 하나(A)를 고르세요. 다른 적 기물들의 점수 합과 같아야 해요";
+        if (p.t === "s2") {
+          const g = p.g.reduce((t, k) => t + TROLLEY_POINTS[game.b[k][1]], 0);
+          return (
+            n(p.c) +
+            ": 합이 " +
+            TROLLEY_POINTS[game.b[p.a][1]] +
+            "점이 되도록 다른 기물을 고르세요 (현재 " +
+            g +
+            "점)"
+          );
+        }
+        if (p.t === "s3") return n(opponentOf(p.c)) + ": 살릴 쪽을 고르는 중";
+        if (p.t === "g1" || p.t === "d1")
+          return (
+            n(p.c) +
+            (p.t === "g1" ? ": 가호" : ": 회피") +
+            "를 부여할 아군을 고르세요 (다른 곳을 누르면 취소)"
+          );
+        if (p.t === "c1") return n(p.c) + ": 기사단장으로 바꿀 폰 하나를 고르세요";
+        if (p.t === "l1") return n(p.c) + ": 랍스타를 소환할 빈칸을 고르세요 (다른 곳을 누르면 취소)";
+        return "";
+      }
+      function runQueue() {
+        while (queue.length) {
+          const q = queue.shift();
+          if (q.length === 2 ? startPick(q[1], q[0] + "1") : startTroll(q)) return;
+        }
+        maybeAI();
+      }
+      function leftRender() {
+        const nx = PHASES.find((p) => p.at > (game.ply || 0));
+        $("nextAug").textContent = nx
+          ? `다음 증강(${nx.name})까지 ${Math.ceil((nx.at - (game.ply || 0)) / 2)}수`
+          : "더 이상의 증강 없음.";
+        $("gLocal").classList.toggle("cur", mode === "local");
+        $("gAI").classList.toggle("cur", mode === "ai");
+        let wp = Math.round(100 / (1 + Math.exp(evaluateBoard(game) / 400)));
+        wp = Math.min(99, Math.max(1, wp));
+        const wn = winner(game);
+        if (wn) wp = wn === "w" ? 100 : 0;
+        $("wfill").style.width = wp + "%";
+        $("wW").textContent = "백 " + wp + "%";
+        $("wB").textContent = "흑 " + (100 - wp) + "%";
+      }
+      function checkPhase() {
+        const ph = PHASES.find(
+          (p) => p.at > 0 && p.at <= (game.ply || 0) && !(game.donePhases || []).includes(p.at),
+        );
+        if (ph && !status().over) {
+          game = {
+            ...game,
+            donePhases: (game.donePhases || []).concat(ph.at),
+          };
+          showPhase(ph);
+        } else maybeAI();
+      }
+      const PIECE_VALUES = {
+        G: 110,
+        F: 140,
+        Y: 500,
+        C: 200,
+        I: 900,
+        L: 300,
+        M: 350,
+        A: 200,
+        U: 650,
+        J: 900,
+        H: 100,
+        P: 100,
+        N: 320,
+        B: 330,
+        R: 500,
+        Q: 900,
+        K: 0,
+      };
+      function evaluateBoard(state) {
+        let v = 0;
+        for (let i = 0; i < 64; i++) {
+          const piece = state.b[i];
+          if (!piece) continue;
+          const rowItem = i >> 3,
+            file = i & 7;
+          let x = PIECE_VALUES[piece[1]];
+          const cen = 3.5 - Math.max(Math.abs(rowItem - 3.5), Math.abs(file - 3.5));
+          if (piece[1] !== "K" && piece[1] !== "R") x += cen * 4;
+          if ("PHGF".includes(piece[1])) x += (piece[0] === "b" ? rowItem : 7 - rowItem) * 6;
+          v += piece[0] === "b" ? x : -x;
+        }
+        const w = winner(state);
+        return w ? (w === "b" ? 1e6 : -1e6) : v;
+      }
+      function allMoves(state) {
+        const o = [];
+        for (let i = 0; i < 64; i++)
+          if (state.b[i] && state.b[i][0] === state.turn)
+            for (const move of legalMoves(state, i)) o.push(move);
+        return o;
+      }
+      function order(state, moveList) {
+        const v = (move) =>
+          state.b[move.to]
+            ? 10000 +
+              (PIECE_VALUES[state.b[move.to][1]] || 0) -
+              PIECE_VALUES[state.b[move.from][1]] / 10 +
+              (state.b[move.to][1] === "K" ? 5000 : 0)
+            : 0;
+        return moveList.sort((x, y) => v(y) - v(x));
+      }
+      /* ====== AI 탐색 ====== */
+      function search(state, d, a, board) {
+        if (deadline && Date.now() > deadline) throw "time";
+        if (d === 0 || winner(state)) return evaluateBoard(state);
+        const moveList = order(state, allMoves(state));
+        if (!moveList.length)
+          return search(
+            {
+              ...state,
+              turn: opponentOf(state.turn),
+              ply: (state.ply || 0) + 1,
+            },
+            d - 1,
+            a,
+            board,
+          );
+        if (state.turn === "b") {
+          let best = -1e9;
+          for (const move of moveList) {
+            best = Math.max(best, search(applyMove(state, move, "Q"), d - 1, a, board));
+            a = Math.max(a, best);
+            if (a >= board) break;
+          }
+          return best;
+        }
+        let best = 1e9;
+        for (const move of moveList) {
+          best = Math.min(best, search(applyMove(state, move, "Q"), d - 1, a, board));
+          board = Math.min(board, best);
+          if (a >= board) break;
+        }
+        return best;
+      }
+      function aiCards() {
+        const me = "b",
+          en = "w",
+          h = game.hand.b.slice().sort(() => Math.random() - 0.5),
+          nc = [];
+        const own = (f) => {
+          const o = [];
+          game.b.forEach((q, k) => {
+            if (q && q[0] === me && f(q, k)) o.push(k);
+          });
+          return o;
+        };
+        const best = (o) => o.sort((a, b) => PIECE_VALUES[game.b[b][1]] - PIECE_VALUES[game.b[a][1]])[0];
+        for (const id of h) {
+          if (Math.random() > 0.4) continue;
+          let ok = false;
+          if (id === "witch") {
+            const c = [];
+            game.b.forEach((q, k) => {
+              if (q && q[0] === en && q[1] !== "K" && !royal(k) && !game.wit.some((w) => w.sq === k))
+                c.push(k);
+            });
+            if (c.length) {
+              game.wit = game.wit.concat({
+                sq: c[Math.floor(Math.random() * c.length)],
+                left: 3,
+                owner: en,
+              });
+              ok = true;
+            }
+          } else if (id === "bless") {
+            const o = own((q, k) => q[1] !== "K" && !game.prot.includes(k));
+            if (o.length) {
+              game.prot = game.prot.concat(best(o));
+              ok = true;
+            }
+          } else if (id === "dodge") {
+            const o = own((q, k) => q[1] !== "K" && !game.dodge.includes(k));
+            if (o.length) {
+              game.dodge = game.dodge.concat(best(o));
+              ok = true;
+            }
+          } else if (id === "soc") {
+            game.soc = en;
+            ok = true;
+          } else if (id === "grief") {
+            const g = {
+                ...game,
+                grief: me,
+              },
+              val = (q) => (q[1] === "K" ? 1e4 : PIECE_VALUES[q[1]]);
+            if (
+              allMoves(g).some((m) => {
+                const x = g.b[m.to];
+                if (!x || x[0] !== me) return false;
+                const n = applyMove(g, m, "Q");
+                return (
+                  n.turn === me &&
+                  allMoves(n).some((y) => n.b[y.to] && n.b[y.to][0] === en && val(n.b[y.to]) > val(x))
+                );
+              })
+            ) {
+              game.grief = me;
+              ok = true;
+            }
+          } else if (id === "passant") {
+            if (
+              game.b.some(
+                (q, k) => q && q[0] === me && !game.nc[me].includes(k) && enPassantTargets(game, k).length,
+              )
+            ) {
+              game.passant = me;
+              ok = true;
+            }
+          } else if (id === "bind") {
+            const w = [];
+            game.b.forEach((q, k) => {
+              if (q && q[0] === en) w.push(k);
+            });
+            const a = best(w),
+              o = w.find((k) => k !== a && dist(k, a) <= 3);
+            if (
+              w.length >= 2 &&
+              o != null &&
+              !(game.bind || []).some((t) => (t.a === a && t.b === o) || (t.a === o && t.b === a))
+            ) {
+              game.bind = (game.bind || []).concat({
+                a,
+                b: o,
+                c: en,
+              });
+              ok = true;
+            }
+          } else if (id === "jester") {
+            const o = own((q) => q[1] === "Q");
+            if (o.length) {
+              o.forEach((k) => {
+                game.b[k] = "bJ";
+              });
+              nc.push(...o);
+              ok = true;
+            }
+          } else if (id === "lobster") {
+            const e = [];
+            for (let k = 8; k < 48; k++) if (!game.b[k]) e.push(k);
+            if (e.length) {
+              const k = e[Math.floor(Math.random() * e.length)];
+              game.b[k] = "bL";
+              nc.push(k);
+              ok = true;
+            }
+          } else if (id === "unicorn") {
+            if (game.b.includes("bK") || game.b.filter((q) => q === "bQ").length > 1) ok = pegasus("b", nc);
+          }
+          if (ok) {
+            game.note = "AI가 카드 사용: " + ALLC().find((x) => x.id === id).n;
+            game.hand = {
+              ...game.hand,
+              b: game.hand.b.filter((x) => x !== id),
+            };
+            game.nc = {
+              ...game.nc,
+              b: game.nc.b.concat(nc),
+            };
+            return;
+          }
+        }
+      }
+      function aiMove() {
+        if (game.chain == null && !game.ex && !game.bonus) aiCards();
+        noSwap = true;
+        const ms = allMoves(game);
+        if (!ms.length) {
+          noSwap = false;
+          thinking = false;
+          return;
+        }
+        order(
+          game,
+          ms.sort(() => Math.random() - 0.5),
+        );
+        const end = Date.now() + [0, 500, 1000, 2500, 5000][aiDepth];
+        let best = ms[0];
+        try {
+          for (let d = 1; d <= aiDepth; d++) {
+            deadline = d > 1 ? end : 0;
+            let top = -1e9,
+              cur = ms[0];
+            for (const m of ms) {
+              const v =
+                search(applyMove(game, m, "Q"), d, aiDepth === 1 ? -1e9 : top, 1e9) +
+                (aiDepth === 1 ? Math.random() * 80 : 0);
+              if (v > top) {
+                top = v;
+                cur = m;
+              }
+            }
+            best = cur;
+            ms.splice(ms.indexOf(cur), 1);
+            ms.unshift(cur);
+          }
+        } catch (e) {
+          if (e !== "time") throw e;
+        }
+        deadline = 0;
+        noSwap = false;
+        thinking = false;
+        play(best, canPromote(game, best) ? (lastRank(best.to) ? "Q" : "N") : undefined);
+      }
+      function maybeAI() {
+        if (mode !== "ai" || game.turn !== "b" || status().over) return;
+        thinking = true;
+        $("status").textContent = "AI가 생각 중…";
+        aiT = setTimeout(aiMove, 350);
+      }
+      function start(m, d) {
+        if (d) aiDepth = d;
+        mode = m;
+        flipped = false;
+        $("menu").hidden = true;
+        $("game").hidden = false;
+        reset();
+      }
+      $("mLocal").onclick = () => start("local");
+      $("gLocal").onclick = () => start("local");
+      $("gAI").onclick = () => start("ai");
+      $("mAI").onclick = () => {
+        $("aiOptions").hidden = !$("aiOptions").hidden;
+      };
+      $("menuBtn").onclick = () => {
+        clearTimeout(aiT);
+        thinking = false;
+        $("promo").classList.remove("on");
+        $("game").hidden = true;
+        $("menu").hidden = false;
+      };
+      /* ====== 온라인 대전 (PeerJS) ====== */
+      let peer = null,
+        conn = null,
+        myColor = "w";
+      const online = () => mode === "online";
+      const say = (t) => {
+        $("onMsg").textContent = t;
+      };
+      function sendState(x) {
+        if (online() && conn && conn.open)
+          conn.send({
+            S: game,
+            last,
+            log: moveLog,
+            aiLog,
+            picked,
+            clocks,
+            lost,
+            queue,
+            pending,
+            ...x,
+          });
+      }
+      const _sp = showPhase,
+        _cp = checkPhase,
+        _rq = runQueue,
+        _pc = handlePendingClick,
+        _uc = useCard,
+        _rt = resolveTroll,
+        _ck = click,
+        _rs = reset,
+        _st = status,
+        _rd = render;
+      showPhase = (ph, side) => {
+        if (!online()) return _sp(ph, side);
+        const sd = side || "w";
+        if (sd === myColor) return _sp(ph, sd);
+        paused = true;
+        $("phTitle").textContent = ph.name;
+        $("phSub").textContent = (sd === "w" ? "백" : "흑") + "이 카드를 고르는 중…";
+        $("cards").innerHTML = "";
+        $("phase").classList.add("on");
+      };
+      function netPick(ph, side) {
+        if (side === "w") {
+          sendState({
+            next: [ph.at, "b"],
+          });
+          showPhase(ph, "b");
+          return;
+        }
+        $("phase").classList.remove("on");
+        paused = false;
+        undoStack = [];
+        render();
+        sendState({
+          done: true,
+        });
+        runQueue();
+      }
+      checkPhase = () => {
+        sendState({
+          move: true,
+        });
+        _cp();
+      };
+      runQueue = () => {
+        if (online() && queue.length && queue[0].slice(-1) !== myColor) return;
+        const n = queue.length;
+        _rq();
+        if (queue.length !== n) sendState();
+      };
+      handlePendingClick = (i) => {
+        _pc(i);
+        sendState();
+      };
+      resolveTroll = (k) => {
+        _rt(k);
+        sendState();
+      };
+      useCard = (id) => {
+        if (online() && (game.turn !== myColor || queue.length)) return;
+        _uc(id);
+        sendState();
+      };
+      click = (i) => {
+        if (
+          online() &&
+          (pending
+            ? (pending.t === "s3" ? opponentOf(pending.c) : pending.c) !== myColor
+            : queue.length || game.turn !== myColor)
+        )
+          return;
+        _ck(i);
+      };
+      reset = () => {
+        if (online()) {
+          if (myColor !== "w") return;
+          picked = [];
+        }
+        _rs();
+        sendState({
+          open: true,
+        });
+      };
+      status = () => {
+        const r = _st();
+        if (online() && !r.over) r.t = (myColor === "w" ? "[나: 백] " : "[나: 흑] ") + r.t;
+        return r;
+      };
+      render = () => {
+        _rd();
+        $("reset").disabled = online() && myColor === "b";
+        if (online()) $("undo").disabled = true;
+      };
+      function receive(m) {
+        if (!m || !m.S || !Array.isArray(m.S.b)) return;
+        const clean = (a) => (Array.isArray(a) ? a : []).map((x) => String(x).replace(/[<>&]/g, ""));
+        game = m.S;
+        last = m.last;
+        moveLog = clean(m.log);
+        aiLog = clean(m.aiLog);
+        picked = m.picked;
+        clocks = m.clocks;
+        lost = m.lost;
+        queue = m.queue;
+        pending = m.pending;
+        selectedSquare = -1;
+        selectedMoves = [];
+        via = -1;
+        swapT = [];
+        if (m.open) {
+          undoStack = [];
+          showPhase(PHASES[0], "w");
+        }
+        if (m.next) {
+          const ph = PHASES.find((p) => p.at === m.next[0]);
+          if (ph) showPhase(ph, m.next[1]);
+        }
+        if (m.done) {
+          $("phase").classList.remove("on");
+          paused = false;
+          undoStack = [];
+        }
+        if (pending && pending.t === "s3" && opponentOf(pending.c) === myColor) showTrolley();
+        else $("trolley").classList.remove("on");
+        render();
+        if (m.move) _cp();
+        if (!paused && !pending && queue.length) runQueue();
+      }
+      /* 랜덤 매칭: 대기 자리(LOBBY) 하나를 먼저 잡은 사람이 백으로 기다리고, 다음 사람이 거기에 접속 */
+      const LOBBY = "augchess-7f3k-lobby-v1";
+      let seeking = false,
+        retryT = 0;
+      function waitUI(on) {
+        $("onlineBox").hidden = !on;
+        $("btnCancel").hidden = !seeking;
+      }
+      function dropPeer() {
+        const p = peer;
+        peer = null;
+        if (p) p.destroy();
+      }
+      function retry() {
+        if (!seeking) return;
+        clearTimeout(retryT);
+        const c = conn;
+        conn = null;
+        if (c) c.close();
+        dropPeer();
+        if (online()) {
+          mode = "local";
+          paused = false;
+          pending = null;
+          queue = [];
+          $("game").hidden = true;
+          $("menu").hidden = false;
+          $("phase").classList.remove("on");
+        }
+        say("상대를 찾는 중…");
+        retryT = setTimeout(match, 800 + Math.random() * 1500);
+      }
+      function match() {
+        if (!seeking) return;
+        const host = new Peer(LOBBY);
+        peer = host;
+        host.on("open", () => {
+          if (peer === host) {
+            myColor = "w";
+            say("상대를 기다리는 중… 이 창을 열어 두세요.");
+          }
+        });
+        host.on("connection", (c) => {
+          if (peer !== host || conn) {
+            c.on("open", () => c.close());
+            return;
+          }
+          bindConn(c);
+          const t = setTimeout(() => {
+            if (conn === c && !c.open) retry();
+          }, 10000);
+          c.on("open", () => {
+            clearTimeout(t);
+            seeking = false;
+            host.disconnect();
+          });
+        });
+        host.on("error", (e) => {
+          if (peer !== host) return;
+          if (e.type !== "unavailable-id") {
+            retry();
+            return;
+          }
+          dropPeer();
+          const p = new Peer();
+          peer = p;
+          p.on("error", () => {
+            if (peer === p) retry();
+          });
+          p.on("open", () => {
+            if (peer !== p) return;
+            myColor = "b";
+            say("상대에게 연결 중…");
+            const c = p.connect(LOBBY, {
+              serialization: "json",
+              reliable: true,
+            });
+            bindConn(c);
+            retryT = setTimeout(() => {
+              if (conn === c) retry();
+            }, 8000);
+            c.on("data", () => {
+              clearTimeout(retryT);
+              seeking = false;
+            });
+          });
+        });
+      }
+      function leave(msg) {
+        seeking = false;
+        clearTimeout(retryT);
+        const c = conn;
+        conn = null;
+        if (c) c.close();
+        dropPeer();
+        if (online()) {
+          mode = "local";
+          paused = false;
+          pending = null;
+          queue = [];
+          $("game").hidden = true;
+          $("menu").hidden = false;
+          $("phase").classList.remove("on");
+          $("trolley").classList.remove("on");
+        }
+        say(msg || "");
+        waitUI(!!msg);
+      }
+      function seek() {
+        leave();
+        if (typeof Peer === "undefined") {
+          say("연결 도구를 불러오지 못했어요. 인터넷을 확인하고 새로고침하세요.");
+          waitUI(true);
+          return;
+        }
+        seeking = true;
+        waitUI(true);
+        say("상대를 찾는 중…");
+        match();
+      }
+      function bindConn(c) {
+        conn = c;
+        c.on("open", () => {
+          say("");
+          mode = "online";
+          flipped = myColor === "b";
+          $("menu").hidden = true;
+          $("game").hidden = false;
+          if (myColor === "w") reset();
+          else {
+            game = initState();
+            undoStack = [];
+            moveLog = [];
+            aiLog = [];
+            picked = [];
+            queue = [];
+            pending = null;
+            lost = null;
+            last = null;
+            selectedSquare = -1;
+            selectedMoves = [];
+            clocks = {
+              w: 600,
+              b: 600,
+            };
+            render();
+            showPhase(PHASES[0], "w");
+          }
+        });
+        c.on("data", (d) => {
+          if (conn === c) receive(d);
+        });
+        const gone = () => {
+          if (conn !== c) return;
+          if (seeking) retry();
+          else leave("상대방과의 연결이 끊어졌어요. 다시 누르면 새 상대를 찾아요.");
+        };
+        c.on("close", gone);
+        c.on("error", gone);
+      }
+      $("mOnline").onclick = seek;
+      $("gOnline").onclick = () => {
+        leave();
+        $("game").hidden = true;
+        $("menu").hidden = false;
+        seek();
+      };
+      $("btnCancel").onclick = () => leave();
+      window.addEventListener?.("pagehide", () => {
+        if (peer) peer.destroy();
+      });
+      for (const id of ["mLocal", "mAI", "gLocal", "gAI", "menuBtn"]) {
+        const f = $(id).onclick;
+        $(id).onclick = () => {
+          if (online() || seeking) leave();
+          f();
+        };
+      }
+      function askFirst(run) {
+        if (!moveLog.length || status().over) return run();
+        const box = document.createElement("div");
+        box.id = "ask";
+        box.innerHTML =
+          '<div><p>진행 중인 게임이 사라져요. 계속할까요?</p><button class="act">계속</button><button class="act">취소</button></div>';
+        const [yes, no] = box.querySelectorAll("button");
+        yes.onclick = () => {
+          box.remove();
+          run();
+        };
+        no.onclick = () => box.remove();
+        document.body.appendChild(box);
+      }
+      for (const id of ["reset", "menuBtn", "gLocal", "gAI", "gOnline"]) {
+        const run = $(id).onclick;
+        $(id).onclick = () => askFirst(run);
+      }
+    </script>
+  </body>
 </html>
